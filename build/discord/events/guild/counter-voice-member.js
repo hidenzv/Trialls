@@ -1,0 +1,40 @@
+import { createEvent } from '#base';
+import { QuickDB } from 'quick.db';
+import { ChannelType } from 'discord.js';
+const db = new QuickDB();
+export default createEvent({
+    name: 'voice-counter-updater',
+    event: 'ready',
+    async run(client) {
+        try {
+            setInterval(async () => {
+                try {
+                    for (const [guildId, guild] of client.guilds.cache) {
+                        const channelCounter = await db.get(`countervoice_${guildId}`);
+                        if (!channelCounter)
+                            continue;
+                        const serverId = (await db.get(`countervoice_server_${guildId}`)) || guildId;
+                        const targetGuild = client.guilds.cache.get(serverId);
+                        if (!targetGuild)
+                            continue;
+                        const channel = guild.channels.cache.get(channelCounter);
+                        if (!channel || typeof channel.setName !== 'function')
+                            continue;
+                        const voiceChannels = targetGuild.channels.cache.filter(c => c.type === ChannelType.GuildVoice);
+                        let count = 0;
+                        for (const [, vc] of voiceChannels)
+                            count += vc.members.size;
+                        const emoji = (await db.get(`countervoice_emoji_${guildId}`)) || '🤍';
+                        await channel.setName(`${emoji}・Total em call: ${count}`).catch(() => null);
+                    }
+                }
+                catch (e) {
+                    // console.error('[voice-counter] loop error', e);
+                }
+            }, 600_000);
+        }
+        catch (err) {
+            console.error('[voice-counter] erro:', err);
+        }
+    }
+});

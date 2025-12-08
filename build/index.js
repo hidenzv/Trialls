@@ -1,0 +1,49 @@
+import { bootstrap } from "#base";
+import { logger } from './shared/logger.js';
+// Global process handlers to improve resilience and avoid crashing the process
+process.on('unhandledRejection', (reason, promise) => {
+    try {
+        logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
+    }
+    catch {
+        console.error(reason);
+    }
+});
+process.on('uncaughtException', (err) => {
+    try {
+        logger.error('Uncaught Exception:', err);
+    }
+    catch {
+        console.error(err);
+    }
+    // give a chance to flush logs, then exit with failure
+    setTimeout(() => process.exit(1), 2000);
+});
+process.on('SIGINT', async () => {
+    try {
+        logger.info('SIGINT received, shutting down gracefully...');
+    }
+    catch { }
+    setTimeout(() => process.exit(0), 500);
+});
+process.on('SIGTERM', async () => {
+    try {
+        logger.info('SIGTERM received, shutting down gracefully...');
+    }
+    catch { }
+    setTimeout(() => process.exit(0), 500);
+});
+(async () => {
+    try {
+        await bootstrap({ meta: import.meta });
+    }
+    catch (err) {
+        try {
+            logger.error('Bootstrap failed:', err);
+        }
+        catch {
+            console.error(err);
+        }
+        setTimeout(() => process.exit(1), 500);
+    }
+})();
