@@ -56,7 +56,6 @@ export default createEvent({
             setTimeout(() => processedLogs.delete(logId), 30000);
             const member = await channel.guild.members.fetch(entry.executor.id).catch(() => null);
             if (!member) {
-                console.debug(`[ANT-CHANNEL] Executor ${entry.executor.id} não resolvido como membro.`);
                 return;
             }
             // Hierarquia/Permissões: garantir que o bot possa agir

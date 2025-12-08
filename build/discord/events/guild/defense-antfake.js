@@ -21,7 +21,6 @@ export default createEvent({
         const dias = Math.floor(diff / 86400000);
         const antifake = await db.get(`antfake_${guildId}`);
         if (antifake === 'offline') {
-            console.debug(`[ANT-FAKE] Toggle offline em guild ${guildId}.`);
             return;
         }
         if (diff < minAgeMs) {

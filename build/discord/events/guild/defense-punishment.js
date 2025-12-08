@@ -67,7 +67,6 @@ export default function setupDefensePunishment(client) {
                 const doc = await getOrCreateGuild(guild.id);
                 const allowed = (doc?.defense?.allowedUsers ?? []);
                 if (executor && allowed.includes(executor.id)) {
-                    console.debug(`[ANT-PUNISH] Executor whitelisted ${executor.id}; ignorando punição (ban).`);
                     return;
                 }
             }
@@ -143,7 +142,6 @@ export default function setupDefensePunishment(client) {
                 const doc = await getOrCreateGuild(guild.id);
                 const allowed = (doc?.defense?.allowedUsers ?? []);
                 if (executor && allowed.includes(executor.id)) {
-                    console.debug(`[ANT-PUNISH] Executor whitelisted ${executor.id}; ignorando punição (kick).`);
                     return;
                 }
             }
@@ -208,7 +206,6 @@ export default function setupDefensePunishment(client) {
                     const doc = await getOrCreateGuild(guild.id);
                     const allowed = (doc?.defense?.allowedUsers ?? []);
                     if (executor && allowed.includes(executor.id)) {
-                        console.debug(`[ANT-PUNISH] Executor whitelisted ${executor.id}; ignorando punição (timeout).`);
                         return;
                     }
                 }
