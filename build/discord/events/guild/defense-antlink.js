@@ -2,9 +2,9 @@ import { createEvent } from '#base';
 import { logger } from '../../../shared/logger.js';
 import { getOrCreateGuild } from '#database';
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { getQuickDB } from '#database/quickAdapter.js';
+import { QuickDB } from 'quick.db';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = getQuickDB();
+const db = new QuickDB();
 function parseDurationStr(str, fallbackMinutes = 1) {
     if (!str)
         return fallbackMinutes * 60 * 1000;

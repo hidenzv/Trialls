@@ -2,9 +2,9 @@ import { logger } from '../../../shared/logger.js';
 import { createEvent } from '#base';
 import { getOrCreateGuild } from '#database';
 import { EmbedBuilder } from 'discord.js';
-import { getQuickDB } from '#database/quickAdapter.js';
+import { QuickDB } from 'quick.db';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = getQuickDB();
+const db = new QuickDB();
 const processedLogs = new Set();
 function parseDurationStr(str, fallback = '5m') {
     const m = str?.match?.(/^([0-9]+)([smhd])$/);

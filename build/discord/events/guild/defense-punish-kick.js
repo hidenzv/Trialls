@@ -2,9 +2,9 @@ import { createEvent } from '#base';
 import { logger } from '../../../shared/logger.js';
 import { getOrCreateGuild } from '#database';
 import { AuditLogEvent, EmbedBuilder } from 'discord.js';
-import { getQuickDB } from '#database/quickAdapter.js';
+import { QuickDB } from 'quick.db';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = getQuickDB();
+const db = new QuickDB();
 function parseDurationStr(str, fallback = '5m') {
     const m = str?.match?.(/^([0-9]+)([smhd])$/);
     const val = m ? Number(m[1]) : Number((fallback || '5m').replace(/[^0-9]/g, '')) || 5;

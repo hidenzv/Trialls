@@ -1,8 +1,8 @@
 import { createCommand } from '#base';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle } from 'discord.js';
-import { getQuickDB } from '#database/quickAdapter.js';
+import { QuickDB } from 'quick.db';
 import { safeInteractionReply } from '../../utils/discordSafe.js';
-const db = getQuickDB();
+const db = new QuickDB();
 function resolveChannelIdFromInput(guild, val) {
     if (!val)
         return null;

@@ -1,9 +1,9 @@
 import { createEvent } from '#base';
 import { ChannelType, EmbedBuilder } from 'discord.js';
-import { getQuickDB } from '#database/quickAdapter.js';
+import { QuickDB } from 'quick.db';
 import { safeSend } from '../../utils/discordSafe.js';
 const invitesCache = new Map();
-const db = getQuickDB();
+const db = new QuickDB();
 async function loadInvites(guild) {
     const invites = await guild.invites.fetch().catch(() => null);
     if (invites) {

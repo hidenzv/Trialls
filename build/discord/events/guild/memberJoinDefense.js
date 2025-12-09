@@ -1,8 +1,8 @@
 import { createEvent } from '#base';
 import ms from 'ms';
-import { getQuickDB } from '#database/quickAdapter.js';
+import { QuickDB } from 'quick.db';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = getQuickDB();
+const db = new QuickDB();
 export default createEvent({
     name: 'member-join-defense',
     event: 'guildMemberAdd',

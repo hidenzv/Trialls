@@ -2,8 +2,8 @@ import { createCommand } from '#base';
 import { getOrCreateGuild } from '#database';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { safeInteractionReply } from '../../utils/discordSafe.js';
-import { getQuickDB } from '#database/quickAdapter.js';
-const db = getQuickDB();
+import { QuickDB } from 'quick.db';
+const db = new QuickDB();
 export default createCommand({
     name: 'defesa',
     description: 'Sistema de defesa: ligar/desligar e configurar parâmetros',

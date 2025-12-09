@@ -2,9 +2,9 @@ import { createEvent } from '#base';
 import { logger } from '../../../shared/logger.js';
 import { getOrCreateGuild } from '#database';
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { getQuickDB } from '#database/quickAdapter.js';
+import { QuickDB } from 'quick.db';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = getQuickDB();
+const db = new QuickDB();
 const WINDOW_MS = 5000; // janela de 5s
 const MSG_LIMIT_FALLBACK = 7; // limite padrão
 const TIMEOUT_MINUTES = 5; // timeout de 5 minutos

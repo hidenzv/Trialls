@@ -1,6 +1,6 @@
 import { createEvent } from '#base';
-import { getQuickDB } from '#database/quickAdapter.js';
-const db = getQuickDB();
+import { QuickDB } from 'quick.db';
+const db = new QuickDB();
 export default createEvent({
     name: 'track-message-count',
     event: 'messageCreate',

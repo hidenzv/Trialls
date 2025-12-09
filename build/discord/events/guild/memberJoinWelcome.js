@@ -1,13 +1,13 @@
 import { createEvent } from '#base';
 import { EmbedBuilder } from 'discord.js';
-import { getQuickDB } from '#database/quickAdapter.js';
+import { QuickDB } from 'quick.db';
 import { safeSend } from '../../utils/discordSafe.js';
 export default createEvent({
     name: 'log-member-join',
     event: 'guildMemberAdd',
     async run(member) {
         try {
-            const db = getQuickDB();
+            const db = new QuickDB();
             const logs = (await db.get(`logs_${member.guild.id}`)) || {};
             const channelId = logs['entrada_saida'];
             if (!channelId)
