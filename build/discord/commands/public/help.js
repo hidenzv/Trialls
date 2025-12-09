@@ -69,7 +69,7 @@ export default createCommand({
                 .setColor('Blurple')
                 .setFooter({ text: `Página ${index + 1} de ${categories.length}` });
             for (const cmd of cat.commands) {
-                embed.addFields({ name: `/${cmd.name}`, value: cmd.description, inline: false });
+                embed.addFields({ name: `/${cmd.name}`, value: cmd.description,  ephemeral: true });
             }
             return embed;
         };
@@ -108,7 +108,7 @@ export default createCommand({
             btnNext.setDisabled(page === categories.length - 1);
             await msg.edit({
                 embeds: [buildEmbed(page)],
-                components: [new ActionRowBuilder().addComponents(btnPrev, btnNext)]
+                components: [new ActionRowBuilder().addComponents(btnPrev, btnNext)], ephemeral: true 
             });
         });
         collector.on('end', () => {
