@@ -45,8 +45,11 @@ export default createEvent({
                 try {
                     const candidates = [
                         path.join(process.cwd(), 'build', 'discord', 'images', fileName),
+                        path.join(process.cwd(), 'build', 'images', fileName),
                         path.join(process.cwd(), 'src', 'discord', 'images', fileName),
+                        path.join(process.cwd(), 'src', 'images', fileName),
                         path.join(process.cwd(), 'discord', 'images', fileName),
+                        path.join(process.cwd(), 'images', fileName),
                     ];
                     for (const p of candidates) {
                         try {
