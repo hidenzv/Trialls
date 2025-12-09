@@ -1,6 +1,6 @@
 import { createEvent } from '#base';
-import { QuickDB } from 'quick.db';
-const db = new QuickDB();
+import { getQuickDB } from '#database/quickAdapter.js';
+const db = getQuickDB();
 export default createEvent({
     name: 'autorole-on-join',
     event: 'guildMemberAdd',

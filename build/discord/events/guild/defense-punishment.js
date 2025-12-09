@@ -1,7 +1,7 @@
 import { getOrCreateGuild } from '#database';
 import { AuditLogEvent, EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
-const db = new QuickDB();
+import { getQuickDB } from '#database/quickAdapter.js';
+const db = getQuickDB();
 function parseDurationStr(str, fallback = '5m') {
     const m = str?.match?.(/^([0-9]+)([smhd])$/);
     const val = m ? Number(m[1]) : Number((fallback || '5m').replace(/[^0-9]/g, '')) || 5;

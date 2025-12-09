@@ -3,10 +3,11 @@ import { safeInteractionReply } from '../../utils/discordSafe.js';
 import { sendCommandLog } from '#functions';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder, PermissionsBitField } from 'discord.js';
 import { db } from '../../../database/index.js';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { safeSend } from '../../utils/discordSafe.js';
 // cooldowns em memória: chave = `${guildId}:${userId}` -> timestamp ms do último uso
 const nukeCooldowns = new Map();
+const qdb = getQuickDB();
 const NUKE_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutos
 createCommand({
     name: 'nuke',
@@ -95,7 +96,6 @@ createCommand({
                     await sendCommandLog(guild, { embeds: [logEmbed] }).catch(() => null);
                     // também envia para canal de logs de punição (defense logs), se configurado
                     try {
-                        const qdb = new QuickDB();
                         const logId = (await qdb.get(`defense_${guild.id}.log`)) || (await qdb.get(`log_ant_puni${guild.id}`));
                         const logs = logId ? guild.channels.cache.get(String(logId)) : undefined;
                         if (logs && logs.isTextBased())

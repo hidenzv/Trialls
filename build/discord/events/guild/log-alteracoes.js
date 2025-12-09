@@ -1,8 +1,8 @@
 import { createEvent } from '#base';
 import { AuditLogEvent, EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = getQuickDB();
 // (removido) função de diff de permissões — mantida no arquivo de roleUpdate
 export default createEvent({
     name: 'log-alteracoes',

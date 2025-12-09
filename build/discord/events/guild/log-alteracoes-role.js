@@ -1,8 +1,8 @@
 import { createEvent } from '#base';
 import { AuditLogEvent, EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = getQuickDB();
 function diffPermissions(oldRole, newRole) {
     const oldPerms = oldRole.permissions.toArray();
     const newPerms = newRole.permissions.toArray();

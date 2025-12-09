@@ -1,7 +1,7 @@
 import { createEvent } from '#base';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { ChannelType } from 'discord.js';
-const db = new QuickDB();
+const db = getQuickDB();
 export default createEvent({
     name: 'voice-counter-updater',
     event: 'ready',

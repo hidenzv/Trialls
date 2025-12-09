@@ -1,11 +1,11 @@
 import { createCommand } from '#base';
 import { sendCommandLog } from '#functions';
 import { safeFetchMessages, safeSend } from '../../utils/discordSafe.js';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import fs from 'fs';
 import path from 'path';
 import { ApplicationCommandType, EmbedBuilder, PermissionsBitField, AttachmentBuilder } from 'discord.js';
-const qdb = new QuickDB();
+const qdb = getQuickDB();
 // cooldowns em memória para purge: chave = `${guildId}:${userId}` -> timestamp ms do último uso
 const purgeCooldowns = new Map();
 const PURGE_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutos por padrão

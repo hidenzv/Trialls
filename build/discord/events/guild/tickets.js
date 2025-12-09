@@ -1,9 +1,9 @@
 import { createEvent } from '#base';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, EmbedBuilder, ChannelType, PermissionsBitField, } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { db as mongoDb, mongoEnabled } from '../../../database/index.js';
 import { safeSend, safeAddMember, safeCreateThread, safeFetchThreads, safeFetchMessages, safeFetchMessage, hasChannelPermissions } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = getQuickDB();
 // Cache simples em memória para tickets abertos: key = `${guildId}:${userId}` -> threadId
 const openTicketCache = new Map();
 function isStaff(member, panel) {

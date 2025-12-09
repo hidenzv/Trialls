@@ -1,7 +1,7 @@
 import { PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, ApplicationCommandType } from 'discord.js';
 import { createCommand } from '#base';
-import { QuickDB } from 'quick.db';
-const qdb = new QuickDB();
+import { getQuickDB } from '#database/quickAdapter.js';
+const qdb = getQuickDB();
 export default createCommand({
     name: 'tickets',
     description: 'Gerenciar e postar o painel de tickets (unificado)',

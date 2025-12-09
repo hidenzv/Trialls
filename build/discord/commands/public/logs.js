@@ -1,7 +1,7 @@
 import { createCommand } from '#base';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
-import { QuickDB } from 'quick.db';
-const db = new QuickDB();
+import { getQuickDB } from '#database/quickAdapter.js';
+const db = getQuickDB();
 import { safeInteractionReply } from '../../utils/discordSafe.js';
 const logConfigs = [
     { key: 'mensagens', label: 'Membros (Editadas, apagadas, entrada e saída)', description: 'Canal para registrar mensagens editadas/apagadas e entrada/saída', compositeKeys: ['editado', 'apagado', 'entrada', 'saida', 'entrada_saida'] },
@@ -22,18 +22,49 @@ export default createCommand({
         // LISTAGEM DO ESTADO ATUAL
         // ----------------------------
         const currentQuick = (await db.get(`logs_${guild.id}`)) || {};
-        // Resolver "mensagens" também como agrupador de editado/apagado/entrada/saida
-        const msgsId = currentQuick['mensagens']
-            || (currentQuick['editado'] && currentQuick['apagado'] && currentQuick['editado'] === currentQuick['apagado'] ? currentQuick['editado'] : undefined)
-            || (currentQuick['entrada'] && currentQuick['saida'] && currentQuick['entrada'] === currentQuick['saida'] ? currentQuick['entrada'] : undefined);
-        const current = { ...currentQuick, mensagens: msgsId };
+        // Resolver chaves em pt-BR e EN (compatibilidade com dados legacy em guilds.channels)
+        function resolveChannelKey(obj, key) {
+            if (!obj)
+                return undefined;
+            // check direct
+            if (obj[key])
+                return obj[key];
+            // english fallbacks
+            const enMap = {
+                mensagens: ['messages', 'edited', 'deleted', 'entrada', 'saida'],
+                comandos: ['logs', 'commands'],
+                tempocall: ['tempocall'],
+                alteracoes: ['alteracoes'],
+                invites: ['invites']
+            };
+            const candidates = enMap[key] || [];
+            for (const c of candidates) {
+                // nested logs_extra
+                if (obj.logs_extra && Object.prototype.hasOwnProperty.call(obj.logs_extra, c))
+                    return obj.logs_extra[c];
+                if (Object.prototype.hasOwnProperty.call(obj, c))
+                    return obj[c];
+            }
+            // special case: edited/deleted equality -> use that id
+            if (key === 'mensagens') {
+                if (obj.edited && obj.deleted && obj.edited === obj.deleted)
+                    return obj.edited;
+                if (obj.entrada && obj.saida && obj.entrada === obj.saida)
+                    return obj.entrada;
+            }
+            return undefined;
+        }
+
+        const current = { ...currentQuick };
+        // normalize mensagens
+        current.mensagens = resolveChannelKey(currentQuick, 'mensagens') || resolveChannelKey(current, 'mensagens');
         const embed = new EmbedBuilder()
             .setColor('Blurple')
             .setAuthor({ name: 'Sistema de Logs', iconURL: 'https://cdn.discordapp.com/attachments/906309673131585639/1056405174429700096/912742552539656214.webp' })
             .setFooter({ text: ` ${guild.name}`, iconURL: guild.iconURL({ extension: 'png' }) || undefined })
             .setTimestamp();
         for (const cfg of logConfigs) {
-            const id = current[cfg.key];
+            const id = resolveChannelKey(current, cfg.key) || current[cfg.key];
             const ch = id ? guild.channels.cache.get(id) : null;
             embed.addFields({
                 name: cfg.label,

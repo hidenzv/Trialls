@@ -2,9 +2,9 @@ import { createEvent } from '#base';
 import { logger } from '../../../shared/logger.js';
 import { getOrCreateGuild } from '#database';
 import { AuditLogEvent, PermissionsBitField, EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = getQuickDB();
 export default createEvent({
     name: 'defense-antadm',
     event: 'guildMemberUpdate',

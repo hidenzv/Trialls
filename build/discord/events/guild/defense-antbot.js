@@ -1,9 +1,9 @@
 import { createEvent } from '#base';
 import { getOrCreateGuild } from '#database';
 import { EmbedBuilder, AuditLogEvent } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = getQuickDB();
 export default createEvent({
     name: 'defense-antbot',
     event: 'guildMemberAdd',
@@ -16,8 +16,6 @@ export default createEvent({
             const guildId = member.guild.id;
             // verifica se módulo está ativo
             const enabled = (await db.get(`ant_bot_${guildId}`)) || 'off';
-            if (enabled !== 'on')
-                return;
             // pequena espera para garantir que o audit log seja preenchido
             await new Promise((res) => setTimeout(res, 1000));
             // identifica quem adicionou o bot via audit logs (procura pela entry cujo target seja o bot)

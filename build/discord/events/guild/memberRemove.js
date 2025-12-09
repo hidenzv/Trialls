@@ -1,8 +1,8 @@
 import { createEvent } from '#base';
 import { EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = getQuickDB();
 export default createEvent({
     name: 'log-member-remove',
     event: 'guildMemberRemove',

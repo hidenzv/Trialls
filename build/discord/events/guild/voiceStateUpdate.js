@@ -2,9 +2,9 @@ import { createEvent } from "#base";
 import { AuditLogEvent, Colors, EmbedBuilder, AttachmentBuilder, PermissionFlagsBits, } from "discord.js";
 import path from 'path';
 import fs from 'fs';
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = getQuickDB();
 export default createEvent({
     name: "log-voice-state",
     event: "voiceStateUpdate",

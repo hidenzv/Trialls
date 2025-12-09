@@ -1,6 +1,6 @@
-import { QuickDB } from 'quick.db';
+import { getQuickDB } from '#database/quickAdapter.js';
 import { safeSend } from '../discord/utils/discordSafe.js';
-const db = new QuickDB();
+const db = getQuickDB();
 export async function getCommandsLogChannel(guild) {
     try {
         const quick = (await db.get(`logs_${guild.id}`)) || {};
