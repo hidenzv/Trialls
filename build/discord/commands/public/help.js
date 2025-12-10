@@ -87,7 +87,7 @@ export default createCommand({
         const msg = await safeInteractionReply(interaction, {
             embeds: [buildEmbed(page)],
             components: [row],
-            fetchReply: true
+             ephemeral: true 
         });
         if (!msg) {
             await safeInteractionReply(interaction, { content: 'Erro ao enviar a ajuda.', ephemeral: true });

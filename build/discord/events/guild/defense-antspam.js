@@ -2,9 +2,9 @@ import { createEvent } from '#base';
 import { logger } from '../../../shared/logger.js';
 import { getOrCreateGuild } from '#database';
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { qdb } from '#database';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = qdb;
 const WINDOW_MS = 5000; // janela de 5s
 const MSG_LIMIT_FALLBACK = 7; // limite padrão
 const TIMEOUT_MINUTES = 5; // timeout de 5 minutos
@@ -30,14 +30,14 @@ export default createEvent({
         const guildId = guild.id;
         const antSpamToggle = (await db.get(`antspam_${guildId}`)) === 'on';
         if (!antSpamToggle) {
-            logger.debug(`[ANT-SPAM] Toggle off`, { guild: guildId });
+                //logger.debug(`[ANT-SPAM] Toggle off`, { guild: guildId });
             return;
         }
         const member = message.member;
         if (!member)
             return;
         if (member.permissions.has(PermissionFlagsBits.ManageMessages) || member.permissions.has(PermissionFlagsBits.Administrator)) {
-            logger.debug(`[ANT-SPAM] Autor com permissão; ignorando`, { author: message.author.id });
+            //logger.debug(`[ANT-SPAM] Autor com permissão; ignorando`, { author: message.author.id });
             return;
         }
         const limit = (await db.get(`spamLimit_${guildId}`)) || MSG_LIMIT_FALLBACK;
@@ -46,7 +46,7 @@ export default createEvent({
             const doc = await getOrCreateGuild(guildId);
             const allowed = (doc?.defense?.allowedUsers ?? []);
             if (allowed.includes(message.author.id)) {
-                logger.info(`[ANT-SPAM] Autor whitelisted; ignorando`, { author: message.author.id });
+                //logger.info(`[ANT-SPAM] Autor whitelisted; ignorando`, { author: message.author.id });
                 return;
             }
         }
@@ -64,7 +64,7 @@ export default createEvent({
         const current = counters.get(key);
         if (current.count >= Number(limit)) {
             counters.delete(key);
-            logger.info(`[ANT-SPAM] Limite excedido`, { author: message.author.id, guild: guildId, count: current.count, limit });
+                //logger.info(`[ANT-SPAM] Limite excedido`, { author: message.author.id, guild: guildId, count: current.count, limit });
             try {
                 const durStr = (await db.get(`punishmentDuration_${guildId}`));
                 const durationMs = parseDurationStr(durStr, TIMEOUT_MINUTES);

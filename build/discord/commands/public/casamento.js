@@ -2,8 +2,8 @@ import { createCommand } from "#base";
 import { ApplicationCommandType, EmbedBuilder } from "discord.js";
 // @ts-ignore
 import moment from 'moment';
-import { QuickDB } from "quick.db";
-const db = new QuickDB();
+import { qdb } from '#database';
+const db = qdb;
 createCommand({
     name: "casamento",
     description: "Mostrar status de casamento de um usuário",

@@ -2,9 +2,9 @@ import { createEvent } from '#base';
 import { logger } from '../../../shared/logger.js';
 import { getOrCreateGuild } from '#database';
 import { AuditLogEvent, PermissionsBitField, EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { qdb } from '#database';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = qdb;
 export default createEvent({
     name: 'defense-antadm',
     event: 'guildMemberUpdate',
@@ -24,7 +24,7 @@ export default createEvent({
                 return;
             const me = guild.members.me;
             if (!me || adminRole.position >= me.roles.highest.position) {
-                logger.warn(`[ANTADM] Hierarquia insuficiente para remover '${adminRole.name}'`, { guild: guild.id });
+                //logger.warn(`[ANTADM] Hierarquia insuficiente para remover '${adminRole.name}'`, { guild: guild.id });
                 return;
             }
             let allowedUsers = [];
@@ -51,18 +51,18 @@ export default createEvent({
             const recentEnough = entry ? (Date.now() - (entry.createdTimestamp ?? Date.now())) <= 30000 : false;
             // Se não conseguimos identificar executor recente, não atuar para evitar retirar de admins permitidos
             if (!recentEnough || !executorId) {
-                logger.debug(`[ANTADM] Audit não recente/sem executor`, { member: newMember.id, roles: addedRoles.map(r => r.name) });
+                //logger.debug(`[ANTADM] Audit não recente/sem executor`, { member: newMember.id, roles: addedRoles.map(r => r.name) });
                 return;
             }
             // Se executor está permitido, não remover
             if (allowedUsers.includes(executorId)) {
-                logger.info(`[ANTADM] Executor whitelisted; ignorando`, { executor: executorId });
+                //logger.info(`[ANTADM] Executor whitelisted; ignorando`, { executor: executorId });
                 return;
             }
             // Executor não permitido: remover e registrar log no canal de defesa
             if (!allowedUsers.includes(executorId)) {
                 await newMember.roles.remove(adminRole.id, 'ANT-ADM: executor não permitido');
-                logger.info(`[ANTADM] Cargo admin removido`, { member: newMember.id, role: adminRole.id, executor: entry?.executor?.id });
+                //logger.info(`[ANTADM] Cargo admin removido`, { member: newMember.id, role: adminRole.id, executor: entry?.executor?.id });
                 // Log em canal de defesa configurado via /defesa setlog (mesmo estilo dos outros módulos)
                 try {
                     const logId = (await db.get(`defense_${guild.id}.log`)) || (await db.get(`log_ant_adm_${guild.id}`));
@@ -84,7 +84,7 @@ export default createEvent({
             }
         }
         catch (err) {
-            logger.error('[ANTADM] erro', err);
+            //logger.error('[ANTADM] erro', err);
         }
     }
 });

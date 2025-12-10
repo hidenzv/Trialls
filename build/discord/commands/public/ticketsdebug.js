@@ -1,7 +1,6 @@
 import { ApplicationCommandType, PermissionFlagsBits } from 'discord.js';
 import { createCommand } from '#base';
-import { QuickDB } from 'quick.db';
-const qdb = new QuickDB();
+import { qdb } from '#database';
 export default createCommand({
     name: 'ticketsdebug',
     description: 'Mostra os dados do painel de tickets desta guild',

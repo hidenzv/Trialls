@@ -1,9 +1,9 @@
 import { createEvent } from '#base';
 import { EmbedBuilder } from 'discord.js';
 import ms from 'ms';
-import { QuickDB } from 'quick.db';
+import { qdb } from '#database';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = qdb;
 export default createEvent({
     name: 'defense-antfake',
     event: 'guildMemberAdd',

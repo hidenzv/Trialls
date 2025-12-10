@@ -1,9 +1,9 @@
 import { createEvent } from '#base';
 import { getOrCreateGuild } from '#database';
 import { EmbedBuilder, AuditLogEvent } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { qdb } from '#database';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = qdb;
 export default createEvent({
     name: 'defense-antbot',
     event: 'guildMemberAdd',

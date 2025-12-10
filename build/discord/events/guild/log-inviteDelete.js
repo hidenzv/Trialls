@@ -1,8 +1,8 @@
 import { createEvent } from '#base';
 import { AuditLogEvent, ChannelType, EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { qdb } from '#database';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = qdb;
 export default createEvent({
     name: 'log-invite-delete',
     event: 'inviteDelete',

@@ -1,8 +1,8 @@
 import { createCommand } from "#base";
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder } from "discord.js";
 import { safeInteractionReply } from '../../utils/discordSafe.js';
-import { QuickDB } from "quick.db";
-const db = new QuickDB();
+import { qdb } from '#database';
+const db = qdb;
 createCommand({
     name: "casar",
     description: "Propor casamento a outro usuário",

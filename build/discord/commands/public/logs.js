@@ -1,7 +1,7 @@
 import { createCommand } from '#base';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
-import { QuickDB } from 'quick.db';
-const db = new QuickDB();
+import { qdb } from '#database';
+const db = qdb;
 import { safeInteractionReply } from '../../utils/discordSafe.js';
 const logConfigs = [
     { key: 'mensagens', label: 'Membros (Editadas, apagadas, entrada e saída)', description: 'Canal para registrar mensagens editadas/apagadas e entrada/saída', compositeKeys: ['editado', 'apagado', 'entrada', 'saida', 'entrada_saida'] },

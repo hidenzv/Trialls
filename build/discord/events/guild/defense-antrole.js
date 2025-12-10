@@ -2,9 +2,9 @@ import { logger } from '../../../shared/logger.js';
 import { createEvent } from '#base';
 import { getOrCreateGuild } from '#database';
 import { EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { qdb } from '#database';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = qdb;
 const processedLogs = new Set();
 function parseDurationStr(str, fallback = '5m') {
     const m = str?.match?.(/^([0-9]+)([smhd])$/);
@@ -61,7 +61,7 @@ export default createEvent({
             const canManageRoles = me.permissions.has('ManageRoles');
             const canManageGuild = me.permissions.has('ManageGuild') || me.permissions.has('Administrator');
             if (!canModerate && !canManageRoles && !canManageGuild) {
-                logger.warn(`[ANT-ROLE] Bot sem permissão suficiente`, { guild: guildId, executor: member.id });
+                //logger.warn(`[ANT-ROLE] Bot sem permissão suficiente`, { guild: guildId, executor: member.id });
                 return;
             }
             // Whitelist pelo Mongo (mesma premissa do Ant-ADM)

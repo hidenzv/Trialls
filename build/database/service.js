@@ -1,6 +1,4 @@
-import { QuickDB } from "quick.db";
-import { db, mongoEnabled } from "./index.js";
-const qdb = new QuickDB();
+import { db, mongoEnabled, qdb } from "./index.js";
 export async function getOrCreateGuild(guildId) {
     if (mongoEnabled && db.guilds) {
         const model = db.guilds;

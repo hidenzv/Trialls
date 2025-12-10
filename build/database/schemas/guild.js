@@ -4,13 +4,10 @@ export const guildSchema = new Schema({
     id: t.string,
     ticketsCounter: { type: Number, default: 0 },
     prefix: String,
-    channels: {
-        logs: String,
-        general: String,
-    },
-    defense: {
-        allowedUsers: { type: [String], default: [] }
-    }
+    // allow dynamic channel keys (logs, editado, apagado, etc.)
+    channels: { type: Schema.Types.Mixed, default: {} },
+    // defense can have different nested keys depending on configuration
+    defense: { type: Schema.Types.Mixed, default: {} }
 }, {
     statics: {
         async get(id) {

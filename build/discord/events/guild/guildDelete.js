@@ -1,7 +1,6 @@
 import { createEvent } from '#base';
-import { QuickDB } from 'quick.db';
+import { qdb } from '#database';
 import { db as mongoDb, mongoEnabled } from '#database';
-const qdb = new QuickDB();
 async function purgeQuickDB(guildId) {
     // Limpa dados do sistema de tickets
     try {

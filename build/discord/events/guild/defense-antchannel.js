@@ -2,9 +2,9 @@ import { logger } from '../../../shared/logger.js';
 import { createEvent } from '#base';
 import { getOrCreateGuild } from '#database';
 import { EmbedBuilder } from 'discord.js';
-import { QuickDB } from 'quick.db';
+import { qdb } from '#database';
 import { safeSend } from '../../utils/discordSafe.js';
-const db = new QuickDB();
+const db = qdb;
 const processedLogs = new Set();
 function parseDurationStr(str, fallback = '5m') {
     const m = str?.match?.(/^([0-9]+)([smhd])$/);
@@ -24,7 +24,7 @@ export default createEvent({
             const guildId = channel.guild.id;
             const featureEnabled = await db.get(`ant_delete_channel_${guildId}`);
             if (featureEnabled === 'off') {
-                logger.debug(`[ANT-CHANNEL] Toggle off`, { guild: guildId });
+                //logger.debug(`[ANT-CHANNEL] Toggle off`, { guild: guildId });
                 return;
             }
             // Buscar auditoria com tentativas para garantir correspondência
@@ -40,7 +40,7 @@ export default createEvent({
                 }
             }
             if (!entry || !entry.executor) {
-                logger.debug(`[ANT-CHANNEL] Audit sem executor`, { channel: channel.id });
+                //logger.debug(`[ANT-CHANNEL] Audit sem executor`, { channel: channel.id });
                 return;
             }
             if (entry.executor.id === '405083054512668672')
@@ -66,7 +66,7 @@ export default createEvent({
             const canManageRoles = me.permissions.has('ManageRoles');
             const canManageGuild = me.permissions.has('ManageGuild') || me.permissions.has('Administrator');
             if (!canModerate && !canManageRoles && !canManageGuild) {
-                logger.warn(`[ANT-CHANNEL] Bot sem permissão suficiente`, { guild: guildId, executor: member.id });
+                //logger.warn(`[ANT-CHANNEL] Bot sem permissão suficiente`, { guild: guildId, executor: member.id });
                 return;
             }
             // Whitelist pelo Mongo (mesma premissa do Ant-ADM)
@@ -77,7 +77,7 @@ export default createEvent({
             }
             catch { }
             if (Array.isArray(allowedUsers) && allowedUsers.includes(member.id)) {
-                logger.info(`[ANT-CHANNEL] Executor whitelisted; ignorando`, { executor: member.id });
+                //logger.info(`[ANT-CHANNEL] Executor whitelisted; ignorando`, { executor: member.id });
                 return; // executor permitido
             }
             // Incrementa contador
