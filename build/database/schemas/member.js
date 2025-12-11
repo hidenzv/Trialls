@@ -14,3 +14,6 @@ export const memberSchema = new Schema({
         }
     }
 });
+
+// compound index for member lookups by id + guildId
+memberSchema.index({ id: 1, guildId: 1 }, { unique: true, background: true });

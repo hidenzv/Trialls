@@ -2,6 +2,7 @@ import { createCommand } from '#base';
 import { safeInteractionReply } from '../../utils/discordSafe.js';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, ComponentType, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import { qdb } from '#database';
+import { setAndCache, cachedGet } from '../../../database/guildCache.js';
 const db = qdb;
 export default createCommand({
     name: 'autorole',
@@ -29,7 +30,7 @@ export default createCommand({
                 await interaction.reply({ content: 'Meu cargo precisa ser superior ao cargo que você está tentando setar.', ephemeral: true });
                 return;
             }
-            await db.set(`autorole_${guild.id}.role`, role.id);
+            await setAndCache(`autorole_${guild.id}.role`, role.id);
             await interaction.reply({ content: `✅ Cargo ${role} definido para autorole.`, ephemeral: true });
             return;
         }
@@ -54,11 +55,11 @@ export default createCommand({
             if (btnInt.customId === 'autorole-enable') {
                 if (!autoroleRoleId)
                     return btnInt.reply({ content: 'Defina antes o cargo com `/autorole setrole`.', ephemeral: true });
-                await db.set(`autorole_${guild.id}.enabled`, true);
+                await setAndCache(`autorole_${guild.id}.enabled`, true);
                 await btnInt.update({ content: undefined, embeds: [EmbedBuilder.from(embed).setFields({ name: 'Status', value: '> `Ativo`', inline: false })], components: [] }).catch(() => null);
             }
             if (btnInt.customId === 'autorole-disable') {
-                await db.set(`autorole_${guild.id}.enabled`, false);
+                await setAndCache(`autorole_${guild.id}.enabled`, false);
                 await btnInt.update({ content: undefined, embeds: [EmbedBuilder.from(embed).setFields({ name: 'Status', value: '> `Inativo`', inline: false })], components: [] }).catch(() => null);
             }
             if (btnInt.customId === 'autorole-setrole') {

@@ -1,5 +1,6 @@
 import { createEvent } from '#base';
 import { qdb } from '#database';
+import { cachedGet } from '../../../database/guildCache.js';
 const db = qdb;
 export default createEvent({
     name: 'member-counter-updater',
@@ -9,10 +10,10 @@ export default createEvent({
             setInterval(async () => {
                 try {
                     for (const [guildId, guild] of client.guilds.cache) {
-                        const channelCounter = await db.get(`membercounter_${guildId}`);
+                        const channelCounter = await cachedGet(`membercounter_${guildId}`);
                         if (!channelCounter)
                             continue;
-                        const serverId = (await db.get(`membercounter_server_${guildId}`)) || guildId;
+                        const serverId = (await cachedGet(`membercounter_server_${guildId}`)) || guildId;
                         const targetGuild = client.guilds.cache.get(serverId);
                         if (!targetGuild)
                             continue;
@@ -20,7 +21,7 @@ export default createEvent({
                         if (!channel || typeof channel.setName !== 'function')
                             continue;
                         const memberCount = targetGuild.memberCount ?? 0;
-                        const emoji = (await db.get(`membercounter_emoji_${guildId}`)) || '🤍';
+                        const emoji = (await cachedGet(`membercounter_emoji_${guildId}`)) || '🤍';
                         await channel.setName(`${emoji}・Membros: ${memberCount.toLocaleString()}`).catch(() => null);
                     }
                 }

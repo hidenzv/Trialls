@@ -1,4 +1,42 @@
 import mongoose from 'mongoose';
+import fs from 'fs';
+import path from 'path';
+
+// fallback alerting: write a rate-limited warning to console and append to tmp file
+const FALLBACK_LOG = path.resolve(process.cwd(), 'tmp', 'mongo_fallback.log');
+let _lastFallbackAt = 0;
+function alertFallback(reason, details) {
+    try {
+        const now = Date.now();
+        // rate-limit: once per minute
+        if (now - _lastFallbackAt < 60000)
+            return;
+        _lastFallbackAt = now;
+        const record = {
+            ts: new Date().toISOString(),
+            reason: String(reason),
+            details: details || null
+        };
+        const line = JSON.stringify(record) + '\n';
+        try {
+            // ensure tmp dir exists
+            const dir = path.dirname(FALLBACK_LOG);
+            if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+            fs.appendFileSync(FALLBACK_LOG, line, { encoding: 'utf8' });
+        }
+        catch (e) {
+            // ignore file errors
+        }
+        console.warn('[mongo-fallback]', record.ts, record.reason, record.details ? JSON.stringify(record.details) : '');
+        if (typeof process !== 'undefined' && typeof process.emit === 'function') {
+            try { process.emit('mongoFallback', record); }
+            catch (e) { }
+        }
+    }
+    catch (e) {
+        // swallow
+    }
+}
 // lightweight local helpers to replace lodash.get / lodash.set (avoid prototype-pollution dependency)
 function safeGet(obj, path) {
     if (!obj || !path) return undefined;
@@ -224,14 +262,17 @@ const adapter = {
                     }
                 }
                     const Model = mongoose.models.kv;
-                    const doc = await Model.findOne({ key }).lean().exec();
-                    return doc ? doc.value : null;
+                        const doc = await Model.findOne({ key }).lean().exec();
+                        return doc ? doc.value : null;
             }
-                return await memGet(key);
+                    // no mongo available, warn and fallback to in-memory store
+                    alertFallback('no-mongo-get', { key });
+                    return await memGet(key);
         }
-        catch (e) {
-                return await memGet(key);
-        }
+                catch (e) {
+                    alertFallback('get-error', { key, err: e && e.message ? e.message : String(e) });
+                    return await memGet(key);
+                }
     },
     async set(key, value) {
         try {
@@ -305,9 +346,12 @@ const adapter = {
                 const doc = await Model.findOneAndUpdate({ key }, { value }, { upsert: true, new: true });
                 return doc.value;
             }
+            // no mongo available, warn and fallback to in-memory store
+            alertFallback('no-mongo-set', { key });
             return await memSet(key, value);
         }
         catch (e) {
+            alertFallback('set-error', { key, err: e && e.message ? e.message : String(e) });
             return await memSet(key, value);
         }
     },
@@ -369,9 +413,12 @@ const adapter = {
                 await Model.deleteOne({ key });
                 return true;
             }
+            // no mongo available, warn and fallback to in-memory store
+            alertFallback('no-mongo-delete', { key });
             return await memDelete(key);
         }
         catch (e) {
+            alertFallback('delete-error', { key, err: e && e.message ? e.message : String(e) });
             return await memDelete(key);
         }
     },
@@ -382,9 +429,11 @@ const adapter = {
                 const docs = await Model.find({}).lean().exec();
                 return docs.map(d => ({ id: d.key, value: d.value }));
             }
+            alertFallback('no-mongo-all');
             return await memAll();
         }
         catch (e) {
+            alertFallback('all-error', { err: e && e.message ? e.message : String(e) });
             return await memAll();
         }
     },

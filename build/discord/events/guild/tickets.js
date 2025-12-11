@@ -1,6 +1,7 @@
 import { createEvent } from '#base';
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, ModalBuilder, TextInputBuilder, TextInputStyle, EmbedBuilder, ChannelType, PermissionsBitField, } from 'discord.js';
 import { qdb } from '#database';
+import { setAndCache } from '../../../database/guildCache.js';
 import { db as mongoDb, mongoEnabled } from '../../../database/index.js';
 import { safeSend, safeAddMember, safeCreateThread, safeFetchThreads, safeFetchMessages, safeFetchMessage, hasChannelPermissions } from '../../utils/discordSafe.js';
 const db = qdb;
@@ -1110,7 +1111,7 @@ export default createEvent({
                         cor: typeof cor === 'number' ? cor : panel.cor,
                     };
                     if (logsId)
-                        await db.set(keys.logs, logsId);
+                        await setAndCache(keys.logs, logsId);
                     await writePanelByGuild(interaction.guildId, next);
                     await updatePublishedPanelIfExists(interaction.guildId, interaction);
                     return safeReply(interaction, { content: 'Embed definida.', ephemeral: true });

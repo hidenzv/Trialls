@@ -1,5 +1,6 @@
 import { createEvent } from '#base';
 import { qdb } from '#database';
+import { bump, bumpObj } from '../../../database/aggregator.js';
 const db = qdb;
 export default createEvent({
     name: 'track-message-count',
@@ -31,34 +32,43 @@ export default createEvent({
             // leaderboard por guild (map userId -> total)
             const lbKey = `msgs_lb_${guildId}`;
             // Incrementar contadores básicos (usa add quando disponível)
+            // Aggregate counters in-memory and flush periodically (reduces DB I/O)
             try {
-                const cur = (await db.get(totalKey)) || 0;
-                await db.set(totalKey, Number(cur) + 1);
-            }
-            catch { }
-            try {
-                const cur = (await db.get(dateKey)) || 0;
-                await db.set(dateKey, Number(cur) + 1);
-            }
-            catch { }
-            try {
-                const cur = (await db.get(monthKey)) || 0;
-                await db.set(monthKey, Number(cur) + 1);
-            }
-            catch { }
-            try {
-                const cur = (await db.get(weekKey)) || 0;
-                await db.set(weekKey, Number(cur) + 1);
-            }
-            catch { }
-            // Atualizar leaderboard (objeto simples)
-            try {
-                const lb = (await db.get(lbKey)) || {};
-                lb[userId] = (lb[userId] || 0) + 1;
-                await db.set(lbKey, lb);
+                bump(totalKey, 1);
+                bump(dateKey, 1);
+                bump(monthKey, 1);
+                bump(weekKey, 1);
+                // leaderboard: increment user entry in an aggregated object
+                bumpObj(lbKey, userId, 1);
             }
             catch (e) {
-                // falha silenciosa — leaderboard é auxiliar
+                // if aggregator fails, fallback to direct DB ops to avoid losing data
+                try {
+                    const cur = (await db.get(totalKey)) || 0;
+                    await db.set(totalKey, Number(cur) + 1);
+                }
+                catch { }
+                try {
+                    const cur = (await db.get(dateKey)) || 0;
+                    await db.set(dateKey, Number(cur) + 1);
+                }
+                catch { }
+                try {
+                    const cur = (await db.get(monthKey)) || 0;
+                    await db.set(monthKey, Number(cur) + 1);
+                }
+                catch { }
+                try {
+                    const cur = (await db.get(weekKey)) || 0;
+                    await db.set(weekKey, Number(cur) + 1);
+                }
+                catch { }
+                try {
+                    const lb = (await db.get(lbKey)) || {};
+                    lb[userId] = (lb[userId] || 0) + 1;
+                    await db.set(lbKey, lb);
+                }
+                catch { }
             }
         }
         catch (err) {

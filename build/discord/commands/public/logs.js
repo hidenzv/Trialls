@@ -1,6 +1,7 @@
 import { createCommand } from '#base';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { qdb } from '#database';
+import { cachedGet, setAndCache, invalidate } from '../../../database/guildCache.js';
 const db = qdb;
 import { safeInteractionReply } from '../../utils/discordSafe.js';
 const logConfigs = [
@@ -21,7 +22,7 @@ export default createCommand({
         // ----------------------------
         // LISTAGEM DO ESTADO ATUAL
         // ----------------------------
-        const currentQuick = (await db.get(`logs_${guild.id}`)) || {};
+        const currentQuick = (await cachedGet(`logs_${guild.id}`)) || {};
         // Resolver "mensagens" também como agrupador de editado/apagado/entrada/saida
         const msgsId = currentQuick['mensagens']
             || (currentQuick['editado'] && currentQuick['apagado'] && currentQuick['editado'] === currentQuick['apagado'] ? currentQuick['editado'] : undefined)
@@ -107,10 +108,10 @@ export default createCommand({
                 const channelId = comp.values[0];
                 const cfg = logConfigs.find(c => c.key === logType);
                 // ✅ salva campo(s) específicos (QuickDB)
-                await db.set(`logs_${guild.id}.${logType}`, channelId);
+                await setAndCache(`logs_${guild.id}.${logType}`, channelId);
                 if (cfg.compositeKeys?.length) {
                     for (const k of cfg.compositeKeys) {
-                        await db.set(`logs_${guild.id}.${k}`, channelId);
+                        await setAndCache(`logs_${guild.id}.${k}`, channelId);
                     }
                 }
                 // Remoção dos antigos se estamos salvando entrada_saida
@@ -180,11 +181,12 @@ export default createCommand({
                     const val = submit.fields.getTextInputValue(cfg.key)?.trim();
                     // persistir o valor bruto digitado pelo usuário (mesma lógica do counters)
                     if (val) {
-                        await db.set(`logs_modal_${guild.id}.${cfg.key}`, val);
+                        await setAndCache(`logs_modal_${guild.id}.${cfg.key}`, val);
                     }
                     else {
                         try {
                             await db.delete(`logs_modal_${guild.id}.${cfg.key}`);
+                            invalidate(`logs_modal_${guild.id}.${cfg.key}`);
                         }
                         catch { }
                     }
@@ -209,11 +211,11 @@ export default createCommand({
                     }
                 }
                 // ✅ salva cada campo separadamente (QuickDB)
-                if (Object.keys(updates).length > 0) {
-                    for (const [key, value] of Object.entries(updates)) {
-                        await db.set(`logs_${guild.id}.${key}`, value);
+                    if (Object.keys(updates).length > 0) {
+                        for (const [key, value] of Object.entries(updates)) {
+                            await setAndCache(`logs_${guild.id}.${key}`, value);
+                        }
                     }
-                }
                 try {
                     if (submit.deferred) {
                         await submit.editReply({ content: 'Logs atualizados!' });

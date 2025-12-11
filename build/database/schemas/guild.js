@@ -20,3 +20,6 @@ export const guildSchema = new Schema({
         }
     }
 });
+
+// index on guild id for fast lookups
+guildSchema.index({ id: 1 }, { unique: true, background: true });

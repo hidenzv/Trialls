@@ -3,6 +3,7 @@ import { getOrCreateGuild } from '#database';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { safeInteractionReply } from '../../utils/discordSafe.js';
 import { qdb } from '#database';
+import { cachedGet, setAndCache } from '../../../database/guildCache.js';
 const db = qdb;
 export default createCommand({
     name: 'defesa',
@@ -127,9 +128,9 @@ export default createCommand({
                 const allowedUsers = Array.isArray(doc?.defense?.allowedUsers) ? doc.defense.allowedUsers : [];
                 const toggle = async (keyName, onValue = 'on', offValue = 'off') => {
                     try {
-                        const cur = (await db.get(keyName)) || offValue;
+                        const cur = (await cachedGet(keyName)) || offValue;
                         const next = cur === offValue ? onValue : offValue;
-                        await db.set(keyName, next);
+                        await setAndCache(keyName, next);
                         const verified = await db.get(keyName);
                         // Extra diagnostics: if this is a guild-scoped key, inspect guild doc directly
                         const m = String(keyName).match(/^(.*)_([0-9]{15,20})$/);
@@ -411,21 +412,18 @@ export default createCommand({
                         
                         if (roleLimit !== undefined) {
                             // store inside guild.defense for consistency
-                            await db.set(`defense_${guildId}.roleLimit`, roleLimit);
-                            
+                            await setAndCache(`defense_${guildId}.roleLimit`, roleLimit);
                         }
                         if (channelLimit !== undefined) {
-                            await db.set(`defense_${guildId}.channelLimit`, channelLimit);
-                            
+                            await setAndCache(`defense_${guildId}.channelLimit`, channelLimit);
                         }
                         if (spamLimit !== undefined) {
-                            await db.set(`defense_${guildId}.spamLimit`, spamLimit);
-                            
+                            await setAndCache(`defense_${guildId}.spamLimit`, spamLimit);
                         }
                         if (punishDurationRaw) {
                             // Aceita formato como 1d, 5m, 20s e salva como string
                             if (/^[0-9]+[smhd]$/.test(punishDurationRaw)) {
-                                await db.set(`defense_${guildId}.punishmentDuration`, punishDurationRaw);
+                                await setAndCache(`defense_${guildId}.punishmentDuration`, punishDurationRaw);
                                 
                             }
                             else {
@@ -433,7 +431,7 @@ export default createCommand({
                             }
                         }
                         if (idadeRaw) {
-                            await db.set(`${key}.minAge`, idadeRaw);
+                            await setAndCache(`${key}.minAge`, idadeRaw);
                         }
                         await submit1.reply({ content: 'Limites, idade mínima e tempo de punição atualizados.', ephemeral: true });
                         const st2 = await buildState();

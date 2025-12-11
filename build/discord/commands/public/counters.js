@@ -2,6 +2,7 @@ import { createCommand } from '#base';
 import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { qdb } from '#database';
 import { safeInteractionReply } from '../../utils/discordSafe.js';
+import { cachedGet, setAndCache } from '../../../database/guildCache.js';
 const db = qdb;
 function resolveChannelIdFromInput(guild, val) {
     if (!val)
@@ -26,10 +27,10 @@ export default createCommand({
         // mesmo intervalo usado pelos updaters de counters (em ms) — manter em sincronia
         const UPDATE_INTERVAL = 600_000; // 10 minutos
         const current = (await db.get(`counters_${guild.id}`)) || {};
-        const memberChannelId = current['member'] || (await db.get(`membercounter_${guild.id}`));
-        const voiceChannelId = current['voice'] || (await db.get(`countervoice_${guild.id}`));
-        const memberEmojiSavedInitial = (await db.get(`membercounter_emoji_${guild.id}`)) || current?.member_emoji_raw || null;
-        const voiceEmojiSavedInitial = (await db.get(`countervoice_emoji_${guild.id}`)) || current?.voice_emoji_raw || null;
+        const memberChannelId = current['member'] || (await cachedGet(`membercounter_${guild.id}`));
+        const voiceChannelId = current['voice'] || (await cachedGet(`countervoice_${guild.id}`));
+        const memberEmojiSavedInitial = (await cachedGet(`membercounter_emoji_${guild.id}`)) || current?.member_emoji_raw || null;
+        const voiceEmojiSavedInitial = (await cachedGet(`countervoice_emoji_${guild.id}`)) || current?.voice_emoji_raw || null;
         const embed = new EmbedBuilder()
             .setAuthor({ name: 'Sistema de Counters' })
             .setColor('Blurple')
@@ -149,13 +150,13 @@ export default createCommand({
                 catch {
                     voiceEmojiVal = undefined;
                 }
-                // Salvar strings brutas
-                await db.set(`counters_${guild.id}.member_raw`, memberVal || '');
-                await db.set(`counters_${guild.id}.voice_raw`, voiceVal || '');
+                // Salvar strings brutas (atualiza cache também)
+                await setAndCache(`counters_${guild.id}.member_raw`, memberVal || '');
+                await setAndCache(`counters_${guild.id}.voice_raw`, voiceVal || '');
                 if (memberEmojiVal)
-                    await db.set(`counters_${guild.id}.member_emoji_raw`, memberEmojiVal);
+                    await setAndCache(`counters_${guild.id}.member_emoji_raw`, memberEmojiVal);
                 if (voiceEmojiVal)
-                    await db.set(`counters_${guild.id}.voice_emoji_raw`, voiceEmojiVal);
+                    await setAndCache(`counters_${guild.id}.voice_emoji_raw`, voiceEmojiVal);
                 // Resolver canais
                 const resolvedMember = resolveChannelIdFromInput(guild, memberVal || '');
                 const resolvedVoice = resolveChannelIdFromInput(guild, voiceVal || '');
@@ -164,18 +165,18 @@ export default createCommand({
                     collector.stop();
                     return;
                 }
-                await db.set(`membercounter_${guild.id}`, resolvedMember);
-                await db.set(`countervoice_${guild.id}`, resolvedVoice);
+                await setAndCache(`membercounter_${guild.id}`, resolvedMember);
+                await setAndCache(`countervoice_${guild.id}`, resolvedVoice);
                 // Salvar emojis apenas se não forem emojis customizados do Discord
                 if (memberEmojiVal && !/^<a?:\w+:\d+>$/.test(memberEmojiVal))
-                    await db.set(`membercounter_emoji_${guild.id}`, memberEmojiVal);
+                    await setAndCache(`membercounter_emoji_${guild.id}`, memberEmojiVal);
                 if (voiceEmojiVal && !/^<a?:\w+:\d+>$/.test(voiceEmojiVal))
-                    await db.set(`countervoice_emoji_${guild.id}`, voiceEmojiVal);
+                    await setAndCache(`countervoice_emoji_${guild.id}`, voiceEmojiVal);
                 await submit.editReply({ content: `✅ Configurações atualizadas. Membros: <#${resolvedMember}>, Call: <#${resolvedVoice}>`, ephemeral: true }).catch(() => null);
                 // Atualizar embed do painel imediatamente
                 try {
-                    const memberEmojiSaved = (await db.get(`membercounter_emoji_${guild.id}`)) || memberEmojiVal || null;
-                    const voiceEmojiSaved = (await db.get(`countervoice_emoji_${guild.id}`)) || voiceEmojiVal || null;
+                    const memberEmojiSaved = (await cachedGet(`membercounter_emoji_${guild.id}`)) || memberEmojiVal || null;
+                    const voiceEmojiSaved = (await cachedGet(`countervoice_emoji_${guild.id}`)) || voiceEmojiVal || null;
                     const { EmbedBuilder } = await import('discord.js');
                     const updatedEmbed = new EmbedBuilder()
                         .setAuthor({ name: 'Sistema de Counters' })
@@ -202,7 +203,7 @@ export default createCommand({
                 try {
                     const chMember = guild.channels.cache.get(resolvedMember);
                     if (chMember && typeof chMember.setName === 'function') {
-                        const emoji = (await db.get(`membercounter_emoji_${guild.id}`)) || memberEmojiVal || '🤍';
+                        const emoji = (await cachedGet(`membercounter_emoji_${guild.id}`)) || memberEmojiVal || '🤍';
                         const memberCount = guild.memberCount ?? 0;
                         await chMember.setName(`${emoji}・Membros: ${memberCount.toLocaleString()}`).catch(() => null);
                     }
@@ -215,7 +216,7 @@ export default createCommand({
                         let count = 0;
                         for (const [, vc] of voiceChannels)
                             count += vc.members?.size || 0;
-                        const emoji = (await db.get(`countervoice_emoji_${guild.id}`)) || voiceEmojiVal || '🔊';
+                        const emoji = (await cachedGet(`countervoice_emoji_${guild.id}`)) || voiceEmojiVal || '🔊';
                         await chVoice.setName(`${emoji}・Total em call: ${count}`).catch(() => null);
                     }
                 }

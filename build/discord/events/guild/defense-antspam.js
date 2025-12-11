@@ -4,6 +4,7 @@ import { getOrCreateGuild } from '#database';
 import { EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import { qdb } from '#database';
 import { safeSend } from '../../utils/discordSafe.js';
+import { cachedGet } from '../../../database/guildCache.js';
 const db = qdb;
 const WINDOW_MS = 5000; // janela de 5s
 const MSG_LIMIT_FALLBACK = 7; // limite padrão
@@ -28,7 +29,7 @@ export default createEvent({
         if (!guild || message.author.bot)
             return;
         const guildId = guild.id;
-        const antSpamToggle = (await db.get(`antspam_${guildId}`)) === 'on';
+        const antSpamToggle = (await cachedGet(`antspam_${guildId}`)) === 'on';
         if (!antSpamToggle) {
                 //logger.debug(`[ANT-SPAM] Toggle off`, { guild: guildId });
             return;
@@ -40,7 +41,7 @@ export default createEvent({
             //logger.debug(`[ANT-SPAM] Autor com permissão; ignorando`, { author: message.author.id });
             return;
         }
-        const limit = (await db.get(`spamLimit_${guildId}`)) || MSG_LIMIT_FALLBACK;
+        const limit = (await cachedGet(`spamLimit_${guildId}`)) || MSG_LIMIT_FALLBACK;
         // Whitelist via Mongo: pular punição se autor estiver permitido
         try {
             const doc = await getOrCreateGuild(guildId);
@@ -66,7 +67,7 @@ export default createEvent({
             counters.delete(key);
                 //logger.info(`[ANT-SPAM] Limite excedido`, { author: message.author.id, guild: guildId, count: current.count, limit });
             try {
-                const durStr = (await db.get(`punishmentDuration_${guildId}`));
+                const durStr = (await cachedGet(`punishmentDuration_${guildId}`));
                 const durationMs = parseDurationStr(durStr, TIMEOUT_MINUTES);
                 await member.timeout(durationMs, `Anti-spam: excesso de mensagens (>${limit} em ${(WINDOW_MS / 1000).toFixed(0)}s)`);
             }
@@ -77,9 +78,9 @@ export default createEvent({
                 }
             }
             catch { }
-            const logId = (await db.get(`defense_${guildId}.log`)) || (await db.get(`log_ant_spam_${guildId}`));
+            const logId = (await cachedGet(`defense_${guildId}.log`)) || (await cachedGet(`log_ant_spam_${guildId}`));
             const logChannel = logId ? guild.channels.cache.get(logId) : null;
-            const durStr = (await db.get(`punishmentDuration_${guildId}`));
+            const durStr = (await cachedGet(`punishmentDuration_${guildId}`));
             const embed = new EmbedBuilder()
                 .setColor(0xffaa00)
                 .setAuthor({ name: 'Sistema de Mute (Ant-Spam)', iconURL: 'https://cdn.discordapp.com/attachments/906309673131585639/1056405174429700096/912742552539656214.webp' })

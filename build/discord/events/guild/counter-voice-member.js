@@ -1,6 +1,7 @@
 import { createEvent } from '#base';
 import { qdb } from '#database';
 import { ChannelType } from 'discord.js';
+import { cachedGet } from '../../../database/guildCache.js';
 const db = qdb;
 export default createEvent({
     name: 'voice-counter-updater',
@@ -10,10 +11,10 @@ export default createEvent({
             setInterval(async () => {
                 try {
                     for (const [guildId, guild] of client.guilds.cache) {
-                        const channelCounter = await db.get(`countervoice_${guildId}`);
+                        const channelCounter = await cachedGet(`countervoice_${guildId}`);
                         if (!channelCounter)
                             continue;
-                        const serverId = (await db.get(`countervoice_server_${guildId}`)) || guildId;
+                        const serverId = (await cachedGet(`countervoice_server_${guildId}`)) || guildId;
                         const targetGuild = client.guilds.cache.get(serverId);
                         if (!targetGuild)
                             continue;
@@ -24,7 +25,7 @@ export default createEvent({
                         let count = 0;
                         for (const [, vc] of voiceChannels)
                             count += vc.members.size;
-                        const emoji = (await db.get(`countervoice_emoji_${guildId}`)) || '🤍';
+                        const emoji = (await cachedGet(`countervoice_emoji_${guildId}`)) || '🤍';
                         await channel.setName(`${emoji}・Total em call: ${count}`).catch(() => null);
                     }
                 }
