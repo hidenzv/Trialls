@@ -77,9 +77,8 @@ export default createCommand({
         const rowUser = new ActionRowBuilder().addComponents(menu);
         // Controles administrativos (restaurados + configurar cargos)
         const adminRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_config').setLabel('Definir aparência do painel').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket_panel_roles').setLabel('Configurar cargos').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_panel_add').setLabel('Adicionar função').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ticket_panel_edit').setLabel('Editar funções').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_panel_remove').setLabel('Remover função').setStyle(ButtonStyle.Danger));
-        const adminRow2 = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_admin_sync').setLabel('Sincronizar').setStyle(ButtonStyle.Secondary));
         const postRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_post').setLabel('Postar mensagem').setStyle(ButtonStyle.Primary));
-        await interaction.reply({ embeds: [embed], components: [rowUser, adminRow, adminRow2, postRow], ephemeral: true });
+        await interaction.reply({ embeds: [embed], components: [rowUser, adminRow, postRow], ephemeral: true });
         return;
     }
 });

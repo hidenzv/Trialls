@@ -38,7 +38,7 @@ export default createCommand({
             .setDisabled(funcs.length === 0);
         const rowUser = new ActionRowBuilder().addComponents(menu);
         // Controles administrativos
-        const adminRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_config').setLabel('Definir aparência do painel').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket_panel_add').setLabel('Adicionar função').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ticket_panel_edit').setLabel('Editar funções').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_panel_remove').setLabel('Remover função').setStyle(ButtonStyle.Danger), new ButtonBuilder().setCustomId('ticket_admin_sync').setLabel('Sincronizar').setStyle(ButtonStyle.Secondary));
+        const adminRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_config').setLabel('Definir aparência do painel').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket_panel_add').setLabel('Adicionar função').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ticket_panel_edit').setLabel('Editar funções').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_panel_remove').setLabel('Remover função').setStyle(ButtonStyle.Danger));
         const postRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_post').setLabel('Postar mensagem').setStyle(ButtonStyle.Primary));
         // Admin panel (ephemeral) mantém botões administrativos, mas a mensagem pública não
         await interaction.reply({ embeds: [embed], components: [rowUser, adminRow, postRow], ephemeral: true });

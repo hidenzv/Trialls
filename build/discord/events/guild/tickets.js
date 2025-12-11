@@ -249,7 +249,7 @@ async function buildPanelComponents(guildId) {
     }
     // Botões administrativos (restaurados). Observação: máximo 5 componentes por ActionRow.
     const adminRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_config').setLabel('Definir aparência do painel').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket_panel_roles').setLabel('Configurar cargos').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_panel_roles_quick').setLabel('Configurar 3 cargos').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_panel_add').setLabel('Adicionar função').setStyle(ButtonStyle.Success), new ButtonBuilder().setCustomId('ticket_panel_edit').setLabel('Editar funções').setStyle(ButtonStyle.Secondary));
-    const adminRow2 = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_remove').setLabel('Remover função').setStyle(ButtonStyle.Danger), new ButtonBuilder().setCustomId('ticket_admin_sync').setLabel('Sincronizar').setStyle(ButtonStyle.Secondary));
+    const adminRow2 = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_remove').setLabel('Remover função').setStyle(ButtonStyle.Danger));
     const userRow = new ActionRowBuilder().addComponents(select);
     const postRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_post').setLabel('Postar mensagem').setStyle(ButtonStyle.Primary));
     return { userRow, adminRow, adminRow2, postRow };
@@ -257,7 +257,7 @@ async function buildPanelComponents(guildId) {
 
 async function updatePublishedPanelIfExists(guildId, interaction) {
     try {
-        try { console.log(`[tickets][updatePublishedPanelIfExists] guild=${guildId}`); } catch (e) { }
+        // debug log removed
         const keys = getGuildKeys(guildId);
         const panel = await readPanelByGuild(guildId) || {};
         const panelMsgId = panel.messageId;
@@ -269,7 +269,7 @@ async function updatePublishedPanelIfExists(guildId, interaction) {
                 if (msg) {
                     const embed = await buildPanelEmbed(guildId, interaction?.client);
                     const { userRow } = await buildPanelComponents(guildId);
-                    try { console.log(`[tickets][updatePublishedPanelIfExists] editing message with userRow only guild=${guildId}`); } catch (e) { }
+                    // debug log removed
                     await msg.edit({ embeds: [embed], components: [userRow] }).catch(() => null);
                 }
             }
@@ -773,39 +773,10 @@ export default createEvent({
                         return safeReply(interaction, { content: 'Você não tem permissão para fechar/ salvar este ticket. Apenas a equipe de suporte pode usar este botão.', ephemeral: true });
                     return saveTranscriptAndDelete(interaction);
                 }
-                case 'ticket_admin_sync': {
-                    try { console.log(`[tickets][btn] ticket_admin_sync by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
-                    if (!interaction.guildId)
-                        return;
-                    const embed = await buildPanelEmbed(interaction.guildId, interaction?.client);
-                    const keys = getGuildKeys(interaction.guildId);
-                    const panel = await readPanelByGuild(interaction.guildId) || {};
-                    const panelMsgId = panel.messageId;
-                    const channelId = panel.channelId;
-                    let updated = false;
-                    if (panelMsgId && channelId) {
-                        const channel = interaction.guild.channels.cache.get(channelId);
-                        if (channel?.isTextBased()) {
-                            const msg = await safeFetchMessage(channel, panelMsgId) || await channel.messages.fetch(panelMsgId).catch(() => null);
-                            if (msg) {
-                                // rebuild components (select options reflect current functions)
-                                const { userRow } = await buildPanelComponents(interaction.guildId);
-                                await msg.edit({ embeds: [embed], components: [userRow] });
-                                updated = true;
-                            }
-                        }
-                    }
-                    if (updated) {
-                        await safeReply(interaction, { content: 'Painel atualizado.', ephemeral: true });
-                    }
-                    else {
-                        await safeReply(interaction, { content: 'Nenhuma mensagem publicada para sincronizar.', ephemeral: true });
-                    }
-                    return;
-                }
+                // 'Sincronizar' button removed — handler intentionally omitted.
                 /* ticket_panel_post handled by responder to avoid duplicate execution */
                 case 'ticket_panel_config': {
-                    try { console.log(`[tickets][btn] ticket_panel_config by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
+                    // debug log removed
                     const keys = getGuildKeys(interaction.guildId);
                     const panel = await readPanelByGuild(interaction.guildId) || {};
                     const modal = new ModalBuilder()
@@ -869,7 +840,7 @@ export default createEvent({
                     return interaction.showModal(modal);
                 }
                 case 'ticket_panel_add': {
-                    try { console.log(`[tickets][btn] ticket_panel_add by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
+                    // debug log removed
                     // Limite máximo de 5 funções (apenas válidas)
                     const keys = getGuildKeys(interaction.guildId);
                     const list = await readFunctionsByGuild(interaction.guildId) || [];
@@ -915,7 +886,7 @@ export default createEvent({
                     return interaction.showModal(modal);
                 }
                 case 'ticket_panel_edit': {
-                    try { console.log(`[tickets][btn] ticket_panel_edit by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
+                    // debug log removed
                     // Ephemeral select para escolher função a editar, conforme screenshots
                     const keys = getGuildKeys(interaction.guildId);
                     const list = await readFunctionsByGuild(interaction.guildId) || [];
@@ -949,7 +920,7 @@ export default createEvent({
                     return safeReply(interaction, { content: 'Selecione uma função para editar.', components: [row], ephemeral: true });
                 }
                 case 'ticket_panel_remove': {
-                    try { console.log(`[tickets][btn] ticket_panel_remove by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
+                    // debug log removed
                     // Ephemeral select para remover função
                     const keys = getGuildKeys(interaction.guildId);
                     const list = await readFunctionsByGuild(interaction.guildId) || [];
@@ -1041,7 +1012,7 @@ export default createEvent({
                 const keys = getGuildKeys(interaction.guildId);
                 const list = await readFunctionsByGuild(interaction.guildId) || [];
                 const next = list.filter((f) => (typeof f?.nome === 'string' ? f.nome.toLowerCase() : '') !== nome.toLowerCase());
-                try { console.log(`[tickets][db] removing function name=${nome} guild=${interaction.guildId}`); } catch (e) { }
+                // debug log removed
                 await writeFunctionsByGuild(interaction.guildId, next);
                 await updatePublishedPanelIfExists(interaction.guildId, interaction);
                 // Do not modify the admin message UI — only acknowledge the action.
@@ -1160,7 +1131,7 @@ export default createEvent({
                             return safeReply(interaction, { content: 'Emoji inválido. Use um emoji Unicode, menção custom (<:name:id>) ou o ID.', ephemeral: true });
                         savedEmoji = norm;
                     }
-                    try { console.log(`[tickets][db] adding function name=${nomeNovo} emoji=${savedEmoji} guild=${interaction.guildId}`); } catch (e) { }
+                    // debug log removed
                     list.push({
                         nome: nomeNovo,
                         pre: interaction.fields.getTextInputValue('ticket_add_pre') || '',
@@ -1201,7 +1172,7 @@ export default createEvent({
                                 return safeReply(interaction, { content: 'Emoji inválido. Use um emoji Unicode, menção custom (<:name:id>) ou o ID.', ephemeral: true });
                             item.emoji = norm;
                         }
-                        try { console.log(`[tickets][db] editing function sel=${nomeSel} newName=${item.nome} emoji=${item.emoji} guild=${interaction.guildId}`); } catch (e) { }
+                        // debug log removed
                         await writeFunctionsByGuild(interaction.guildId, list);
                         await updatePublishedPanelIfExists(interaction.guildId, interaction);
                         // Do not update the admin message UI — only acknowledge the edit.

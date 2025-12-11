@@ -97,8 +97,7 @@ createResponder({
 
     // Keep embed clean: do not append functions list here. Functions are visible in the select menu.
 
-    // Debug
-    try { console.log(`[tickets][post] click by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
+    // debug logs removed
 
     // Acknowledge interaction and disable the 'Postar mensagem' button on the admin message to avoid races
     try {
@@ -139,7 +138,7 @@ createResponder({
           if (ch && ch.isTextBased && ch.isTextBased()) {
             const msg = await ch.messages.fetch(existing.messageId).catch(() => null);
             if (msg) {
-              console.log(`[tickets][post] existing panel found message=${existing.messageId}, editing instead of sending new`);
+              // existing panel found; editing instead of sending new
               // keep published panel public: only include the user select row
               await msg.edit({ embeds: [embed], components: [rowUser] }).catch(() => null);
               try { await interaction.followUp({ ephemeral: true, content: 'Painel atualizado (já estava publicado).'}); } catch (_) { }
@@ -170,7 +169,7 @@ createResponder({
       };
       const set = { ticketsPostClaim: { owner: ownerId || null, id: attemptExpires.id, expires: attemptExpires.expires } };
       try {
-        const res = await mongoDb.guilds.findOneAndUpdate(filter, { $set: set }, { upsert: true, returnDocument: 'after' }).catch((err) => { console.log('[tickets][claim] findOneAndUpdate error', err && err.message); return null; });
+        const res = await mongoDb.guilds.findOneAndUpdate(filter, { $set: set }, { upsert: true, returnDocument: 'after' }).catch(() => { return null; });
         // driver may return { value: doc } or doc directly — normalize
         const doc = res ? (res.value ? res.value : res) : null;
         if (doc && doc.ticketsPostClaim && doc.ticketsPostClaim.id === attemptExpires.id) {
@@ -180,7 +179,6 @@ createResponder({
         return doc || null;
       }
       catch (e) {
-        console.log('[tickets][claim] mongo claim error', e && e.message);
         return null;
       }
     }
@@ -195,22 +193,17 @@ createResponder({
           const doc = await tryAcquireClaim(guildId, interaction.user?.id || null, { id: claimId, expires });
           if (doc && doc.ticketsPostClaim && doc.ticketsPostClaim.id === claimId) {
             claimAcquired = true;
-            console.log(`[tickets][claim] acquired claim id=${claimId} guild=${guildId} instance=${process.pid}`);
           }
           else {
-            console.log(`[tickets][claim] failed to acquire claim guild=${guildId} instance=${process.pid}`);
-            try {
-              const current = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null);
-              try { console.log('[tickets][claim] current guild doc (on fail):', JSON.stringify({ ticketsPanel: current?.ticketsPanel || null, ticketsPostClaim: current?.ticketsPostClaim || null })); } catch (_) { }
-            } catch (e) { }
+            // failed to acquire claim
           }
         }
-        catch (e) { console.log('[tickets][claim] mongo claim error', e && e.message); }
+        catch (e) { /* mongo claim error */ }
       }
 
       // If we didn't get a claim, poll briefly (checking Mongo first) to see if another process published
       if (!claimAcquired) {
-        try { console.log('[tickets][post] failed to acquire mongo claim — polling for existing panel (short wait)'); } catch (e) { }
+        // failed to acquire mongo claim — polling for existing panel (short wait)
         const key = `tickets_panel_${guildId}`;
         const maxAttempts = 8;
         const delay = 250;
@@ -235,7 +228,7 @@ createResponder({
             if (ch && ch.isTextBased && ch.isTextBased()) {
               const m = await ch.messages.fetch(found.messageId).catch(() => null);
               if (m) {
-                console.log(`[tickets][post] other process published panel message=${found.messageId}, editing instead of sending`);
+                // other process published panel message — editing instead of sending
                 // keep published panel public: only include the user select row
                 await m.edit({ embeds: [embed], components: [rowUser] }).catch(() => null);
                 try { await interaction.followUp({ ephemeral: true, content: 'Painel atualizado (publicado por outro processo).'}); } catch (_) { }
@@ -256,23 +249,17 @@ createResponder({
             if (doc2 && doc2.ticketsPostClaim && doc2.ticketsPostClaim.id === claimId2) {
               claimAcquired = true;
               claimId = claimId2;
-              console.log(`[tickets][claim] acquired claim (2nd attempt) id=${claimId} guild=${guildId} instance=${process.pid}`);
             }
             else {
-              console.log(`[tickets][claim] 2nd attempt failed guild=${guildId} instance=${process.pid}`);
-              try {
-                const current2 = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null);
-                try { console.log('[tickets][claim] current guild doc (on 2nd fail):', JSON.stringify({ ticketsPanel: current2?.ticketsPanel || null, ticketsPostClaim: current2?.ticketsPostClaim || null })); } catch (_) { }
-              } catch (e) { }
+              // second attempt failed
             }
           }
-          catch (e) { console.log('[tickets][claim] mongo claim 2nd attempt error', e && e.message); }
+          catch (e) { /* mongo claim 2nd attempt error */ }
         }
 
         // If still no claim, abort to avoid duplicates
         if (!claimAcquired) {
           try { await interaction.followUp?.({ ephemeral: true, content: 'Não foi possível publicar o painel agora (concorrência). Tente novamente em alguns segundos.' }); } catch (_) { }
-          console.log(`[tickets][post] aborting publish due to no claim acquired guild=${guildId} instance=${process.pid}`);
           return;
         }
       }
@@ -282,19 +269,17 @@ createResponder({
       if (!ch) throw new Error('Canal não encontrado');
       // publish only the user select row to the public channel
       const msg = await ch.send({ embeds: [embed], components: [rowUser] });
-      console.log(`[tickets][post] sent new panel message=${msg.id} channel=${msg.channelId} instance=${process.pid}`);
       // Persist message id + channel in the same key the events code expects
       const key = `tickets_panel_${guildId}`;
       const panelObj = (panel && typeof panel === 'object') ? { ...panel } : {};
       panelObj.messageId = msg.id;
       panelObj.channelId = msg.channelId || msg.channel?.id || ch.id;
       try {
-        if (mongoEnabled && mongoDb && mongoDb.guilds) {
+          if (mongoEnabled && mongoDb && mongoDb.guilds) {
           await mongoDb.guilds.updateOne({ id: guildId, 'ticketsPostClaim.id': claimId }, { $set: { ticketsPanel: panelObj }, $unset: { ticketsPostClaim: "" } }, { upsert: true }).catch(() => null);
-          console.log(`[tickets][post] mongo write complete guild=${guildId} message=${msg.id} instance=${process.pid}`);
         }
       }
-      catch (e) { console.log('[tickets][post] mongo write failed', e && e.message); }
+      catch (e) { /* mongo write failed */ }
       
 
       // Try to inform the admin who clicked the button
@@ -316,7 +301,6 @@ createResponder({
       try {
         if (claimAcquired && mongoEnabled && mongoDb && mongoDb.guilds) {
           await mongoDb.guilds.updateOne({ id: guildId, 'ticketsPostClaim.id': claimId }, { $unset: { ticketsPostClaim: "" } }).catch(() => null);
-          console.log(`[tickets][claim] released claim id=${claimId} guild=${guildId} instance=${process.pid}`);
         }
       }
       catch (e) { }
