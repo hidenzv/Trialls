@@ -58,7 +58,7 @@ export default createEvent({
                 allowedUsers = (doc?.defense?.allowedUsers ?? []);
             }
             catch (e) {
-                try { console.warn('[ANTADM] getOrCreateGuild failed', e); } catch (e2) { }
+                // suppressed: getOrCreateGuild failed
             }
             if (!Array.isArray(allowedUsers)) allowedUsers = [];
             // normalize to strings to avoid mismatches
@@ -82,18 +82,17 @@ export default createEvent({
             const recentEnough = entry ? (Date.now() - (entry.createdTimestamp ?? Date.now())) <= 60000 : false;
             // Se não conseguimos identificar executor recente, log e não atuar (evita falsos positivos)
             if (!recentEnough || !executorId) {
-                try { console.warn('[ANTADM] audit not found or not recent', { member: newMember.id, roles: addedRoles.map(r => r.name), found: !!entry, entryTs: entry?.createdTimestamp, executor: entry?.executor?.id, entryChanges: entry?.changes }); } catch (e) { }
+                // audit not recent or not found; ignoring to avoid false positives
                 return;
             }
             // ignore actions executed by the bot itself
             const botId = guild.members?.me?.id;
             if (executorId && botId && String(executorId) === String(botId)) {
-                try { console.info('[ANTADM] executor is bot, ignoring'); } catch (e) { }
+                try { } catch (e) { }
                 return;
             }
             // Se executor está permitido, não remover
             if (allowedUsers.includes(String(executorId))) {
-                try { console.info(`[ANTADM] Executor whitelisted; ignorando`, { executor: executorId }); } catch (e) { }
                 return;
             }
             // Executor não permitido: atuar conforme ação (se adicionou, remover; se removeu, readicionar)

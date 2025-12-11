@@ -4,6 +4,7 @@ import { ActionRowBuilder, ApplicationCommandType, ButtonBuilder, ButtonStyle, E
 import { safeInteractionReply } from '../../utils/discordSafe.js';
 import { qdb } from '#database';
 import { cachedGet, setAndCache } from '../../../database/guildCache.js';
+import { logger } from '../../../shared/logger.js';
 const db = qdb;
 export default createCommand({
     name: 'defesa',
@@ -231,7 +232,7 @@ export default createCommand({
                             await doc.updateOne({ $set: { 'defense.allowedUsers': validIds } });
                         }
                         catch (e) {
-                            try { console.error('[defenseall] failed updating allowedUsers', e); } catch (e2) { }
+                            try { logger.error('[defenseall] failed updating allowedUsers', e); } catch (e2) { }
                             try { await submit.reply({ content: 'Erro ao atualizar lista de permitidos.', ephemeral: true }); } catch (e) { }
                         }
                         // Also update cache via setAndCache so cached readers see the change quickly
@@ -239,7 +240,7 @@ export default createCommand({
                             await setAndCache(`defense_${guildId}.allowedUsers`, validIds);
                         }
                         catch (e) {
-                            try { console.warn('[defenseall] setAndCache failed', e); } catch (e2) { }
+                            try { logger.debug('[defenseall] setAndCache failed', e); } catch (e2) { }
                         }
                         await submit.reply({ content: `Lista de permitidos atualizada (${validIds.length}).`, ephemeral: true });
                         const st2 = await buildState();
