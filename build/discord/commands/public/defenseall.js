@@ -120,50 +120,67 @@ export default createCommand({
                 const opensModal = id === 'defense_manage_config_permission' || id === 'defense_config_limits';
                 if (!opensModal) {
                     try {
-                        await i.deferUpdate();
+                        await i.reply({ content: 'Atualizando informações...', ephemeral: true });
                     }
-                    catch (err) { }
+                    catch (err) {
+                        try {
+                            await i.deferUpdate();
+                        }
+                        catch (e) { }
+                    }
                 }
                 const doc = await getOrCreateGuild(guildId);
                 const allowedUsers = Array.isArray(doc?.defense?.allowedUsers) ? doc.defense.allowedUsers : [];
-                const toggle = async (keyName, onValue = 'on', offValue = 'off') => {
-                    try {
-                        const cur = (await cachedGet(keyName)) || offValue;
-                        const next = cur === offValue ? onValue : offValue;
-                        await setAndCache(keyName, next);
-                        const verified = await db.get(keyName);
-                        // Extra diagnostics: if this is a guild-scoped key, inspect guild doc directly
-                        const m = String(keyName).match(/^(.*)_([0-9]{15,20})$/);
-                        if (m) {
-                            const prefix = m[1];
-                            const gid = m[2];
+                        const toggle = async (keyName, onValue = 'on', offValue = 'off') => {
                             try {
-                                const mongoose = (await import('mongoose')).default;
-                                const GuildModel = mongoose.models.guild;
-                                if (GuildModel) {
-                                    await GuildModel.findOne({ id: gid }).lean().exec();
+                                const cur = (await cachedGet(keyName)) || offValue;
+                                const next = cur === offValue ? onValue : offValue;
+                                await setAndCache(keyName, next);
+                                const verified = await db.get(keyName);
+                                // Extra diagnostics: if this is a guild-scoped key, inspect guild doc directly
+                                const m = String(keyName).match(/^(.*)_([0-9]{15,20})$/);
+                                if (m) {
+                                    const prefix = m[1];
+                                    const gid = m[2];
+                                    try {
+                                        const mongoose = (await import('mongoose')).default;
+                                        const GuildModel = mongoose.models.guild;
+                                        if (GuildModel) {
+                                            await GuildModel.findOne({ id: gid }).lean().exec();
+                                        }
+                                    }
+                                    catch (e) { }
+                                }
+                                // also compute and log the rebuilt state to see what buildState will read
+                                try {
+                                    await buildState();
+                                }
+                                catch (e) { }
+                                // defensive write: ensure kv collection has the updated value
+                                try {
+                                    const mongoose = (await import('mongoose')).default;
+                                    const KV = mongoose.models.kv;
+                                    if (KV) {
+                                        await KV.findOneAndUpdate({ key: keyName }, { value: next }, { upsert: true }).exec();
+                                    }
+                                }
+                                catch (e) { }
+                                return next;
+                            }
+                            catch (err) { throw err; }
+                            finally {
+                                // Update ephemeral reply to inform the user the action finished.
+                                try {
+                                    await i.editReply({ content: 'Atualizado e aplicado!', ephemeral: true });
+                                }
+                                catch (e) {
+                                    try {
+                                        await i.followUp({ content: 'Atualizado e aplicado!', ephemeral: true });
+                                    }
+                                    catch (e) { }
                                 }
                             }
-                            catch (e) { }
-                        }
-                        // also compute and log the rebuilt state to see what buildState will read
-                        try {
-                            await buildState();
-                        }
-                        catch (e) { }
-                        // defensive write: ensure kv collection has the updated value
-                        try {
-                            const mongoose = (await import('mongoose')).default;
-                            const KV = mongoose.models.kv;
-                            if (KV) {
-                                await KV.findOneAndUpdate({ key: keyName }, { value: next }, { upsert: true }).exec();
-                            }
-                        }
-                        catch (e) { }
-                        return next;
-                    }
-                    catch (err) { throw err; }
-                };
+                        };
                 if (id === 'defense_manage_config_permission') {
                     if (i.user.id !== guild.ownerId)
                         return i.reply({ content: 'Apenas a **Posse** do servidor pode gerenciar permissões.', ephemeral: true });

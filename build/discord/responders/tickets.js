@@ -144,6 +144,16 @@ createResponder({
               try { await interaction.followUp({ ephemeral: true, content: 'Painel atualizado (já estava publicado).'}); } catch (_) { }
               return;
             }
+            else {
+              // Message referenced by ticketsPanel not found — clear the orphaned reference
+              try {
+                if (mongoEnabled && mongoDb && mongoDb.guilds) {
+                  await mongoDb.guilds.updateOne({ id: guildId, 'ticketsPanel.messageId': existing.messageId }, { $unset: { 'ticketsPanel.messageId': '', 'ticketsPanel.channelId': '' } }).catch(() => null);
+                }
+              }
+              catch (e) { }
+              // fall through to attempt publishing
+            }
           }
         } catch (e) {
           /* ignore fetch/edit errors and fall through to send new */
@@ -222,7 +232,7 @@ createResponder({
           catch (e) { }
           await new Promise(res => setTimeout(res, delay));
         }
-        if (found) {
+            if (found) {
           try {
             const ch = interaction.guild?.channels.cache.get(found.channelId) || interaction.channel;
             if (ch && ch.isTextBased && ch.isTextBased()) {
@@ -233,6 +243,15 @@ createResponder({
                 await m.edit({ embeds: [embed], components: [rowUser] }).catch(() => null);
                 try { await interaction.followUp({ ephemeral: true, content: 'Painel atualizado (publicado por outro processo).'}); } catch (_) { }
                 return;
+              }
+              else {
+                // referenced message missing — clear orphaned reference so claim can proceed
+                try {
+                  if (mongoEnabled && mongoDb && mongoDb.guilds) {
+                    await mongoDb.guilds.updateOne({ id: guildId, 'ticketsPanel.messageId': found.messageId }, { $unset: { 'ticketsPanel.messageId': '', 'ticketsPanel.channelId': '' } }).catch(() => null);
+                  }
+                }
+                catch (e) { }
               }
             }
           }
