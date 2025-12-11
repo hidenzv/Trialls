@@ -27,11 +27,11 @@ export default createCommand({
         const sub = interaction.options.getSubcommand(false) ?? 'status';
         // ACK rápido para evitar "The application did not respond" ao abrir o painel.
         if (sub === 'painel') {
-            try {
-                // Defer sem ephemeral para criar uma mensagem editável em canal
-                await interaction.deferReply();
-            }
-            catch (err) { }
+                try {
+                    // ACK rápido para evitar "The application did not respond"
+                    await interaction.deferReply();
+                }
+                catch (err) { }
         }
         const key = `defense_${guild.id}`;
         if (sub === 'setlog') {
@@ -97,11 +97,11 @@ export default createCommand({
                 }
                 catch (err) {
  
-                    msg = await safeInteractionReply(interaction, { embeds: [buildEmbed(initial)], components: buildRows(initial), fetchReply: true });
+                    msg = await safeInteractionReply(interaction, { embeds: [buildEmbed(initial)], components: buildRows(initial),  ephemeral: true });
                 }
             }
             else {
-                msg = await safeInteractionReply(interaction, { embeds: [buildEmbed(initial)], components: buildRows(initial), fetchReply: true });
+                msg = await safeInteractionReply(interaction, { embeds: [buildEmbed(initial)], components: buildRows(initial),  ephemeral: true });
             }
             if (!msg) {
                 await safeInteractionReply(interaction, { content: 'Erro ao abrir o painel de defesa.', ephemeral: true });
