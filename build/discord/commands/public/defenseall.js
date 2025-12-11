@@ -54,6 +54,7 @@ export default createCommand({
                 const antBot = (await db.get(`ant_bot_${guildId}`)) || 'off';
                 const antFake = (await db.get(`antfake_${guildId}`)) || 'offline';
                 const antSpam = (await db.get(`antspam_${guildId}`)) || 'off';
+                const antAdm = (await db.get(`antadm_${guildId}`)) || 'off';
                 const minAge = (await db.get(`defense_${guildId}.minAge`)) || '152d';
                 // Prefer storing limits inside guild.defense for consistency.
                 const roleLimit = (await db.get(`defense_${guildId}.roleLimit`)) || (await db.get(`roleLimit_${guildId}`)) || (await db.get(`rclimit_${guildId}`)) || null;
@@ -61,7 +62,7 @@ export default createCommand({
                 const spamLimit = (await db.get(`defense_${guildId}.spamLimit`)) || (await db.get(`spamLimit_${guildId}`)) || null;
                 const punishDuration = (await db.get(`defense_${guildId}.punishmentDuration`)) || (await db.get(`punishmentDuration_${guildId}`)) || null;
                 const logChannelId = (await db.get(`defense_${guildId}.log`)) || null;
-                return { antRole, antChannel, antPunish, antLink, antBot, antFake, antSpam, minAge, allowedUsers, roleLimit, channelLimit, spamLimit, punishDuration, logChannelId };
+                return { antRole, antChannel, antPunish, antLink, antBot, antFake, antSpam, antAdm, minAge, allowedUsers, roleLimit, channelLimit, spamLimit, punishDuration, logChannelId };
             };
             const buildEmbed = (st) => {
                 const roleLimit = (st.roleLimit ?? null);
@@ -71,7 +72,7 @@ export default createCommand({
                 return new EmbedBuilder()
                     .setAuthor({ name: 'Sistema de defesa', iconURL: 'https://cdn.discordapp.com/attachments/906309673131585639/1056405174429700096/912742552539656214.webp' })
                     .setColor(0x2b2d31)
-                    .addFields({ name: '1️⃣ 📦 Ant-role', value: `> **Status:** ${statusIcon(st.antRole)} ${st.antRole}${roleLimit ? `\n> Limite: **${roleLimit}**` : ''}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '2️⃣ 📦 Ant-channel', value: `> **Status:** ${statusIcon(st.antChannel)} ${st.antChannel}${channelLimit ? `\n> Limite: **${channelLimit}**` : ''}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '3️⃣ 🔨 Ant-punishment', value: `> **Status:** ${statusIcon(st.antPunish)} ${st.antPunish}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '4️⃣ 🤖 Ant-bot', value: `> **Status:** ${statusIcon(st.antBot)} ${st.antBot}`, inline: true }, { name: '5️⃣ 🔗 Ant-link', value: `> **Status:** ${statusIcon(st.antLink)} ${st.antLink}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '6️⃣ 📨 Ant-spam', value: `> **Status:** ${statusIcon(st.antSpam)} ${st.antSpam}${spamLimit ? `\n> Limite: **${spamLimit}** msgs/5s` : ''}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '7️⃣ 👤 Ant-fake', value: `> **Status:** ${statusIcon(st.antFake)} ${st.antFake}\n> Idade mínima: \`${st.minAge}\``, inline: true })
+                    .addFields({ name: '1️⃣ 📦 Ant-role', value: `> **Status:** ${statusIcon(st.antRole)} ${st.antRole}${roleLimit ? `\n> Limite: **${roleLimit}**` : ''}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '2️⃣ 📦 Ant-channel', value: `> **Status:** ${statusIcon(st.antChannel)} ${st.antChannel}${channelLimit ? `\n> Limite: **${channelLimit}**` : ''}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '3️⃣ 🔨 Ant-punishment', value: `> **Status:** ${statusIcon(st.antPunish)} ${st.antPunish}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '4️⃣ 🤖 Ant-bot', value: `> **Status:** ${statusIcon(st.antBot)} ${st.antBot}`, inline: true }, { name: '5️⃣ 🔗 Ant-link', value: `> **Status:** ${statusIcon(st.antLink)} ${st.antLink}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '6️⃣ 📨 Ant-spam', value: `> **Status:** ${statusIcon(st.antSpam)} ${st.antSpam}${spamLimit ? `\n> Limite: **${spamLimit}** msgs/5s` : ''}${punishDuration ? `\n> Duração: **${punishDuration}**` : ''}`, inline: true }, { name: '7️⃣ 👤 Ant-fake', value: `> **Status:** ${statusIcon(st.antFake)} ${st.antFake}\n> Idade mínima: \`${st.minAge}\``, inline: true }, { name: '8️⃣ ⚔️ Ant-ADM', value: `> **Status:** ${statusIcon(st.antAdm)} ${st.antAdm}`, inline: true })
                     .setFooter({ text: ` ${guild.name}`, iconURL: guild.iconURL({ extension: 'png' }) || undefined });
             };
             const buildRows = (st) => {
@@ -83,8 +84,9 @@ export default createCommand({
                 const linkLabel = st.antLink === 'on' ? '5️⃣ Desligar' : '5️⃣ Ligar';
                 const spamLabel = st.antSpam === 'on' ? '6️⃣ Desligar' : '6️⃣ Ligar';
                 const fakeLabel = st.antFake === 'online' ? '7️⃣ Desligar' : '7️⃣ Ligar';
+                const admLabel = st.antAdm === 'on' ? '8️⃣ Desligar' : '8️⃣ Ligar';
                 const row1 = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('defense_toggle_role').setLabel(roleLabel).setStyle(st.antRole === 'on' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_channel').setLabel(channelLabel).setStyle(st.antChannel === 'on' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_punish').setLabel(punishLabel).setStyle(st.antPunish === 'on' ? ButtonStyle.Danger : ButtonStyle.Success));
-                const row2 = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('defense_toggle_bot').setLabel(botLabel).setStyle(st.antBot === 'on' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_link').setLabel(linkLabel).setStyle(st.antLink === 'on' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_spam').setLabel(spamLabel).setStyle(st.antSpam === 'on' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_fake').setLabel(fakeLabel).setStyle(st.antFake === 'online' ? ButtonStyle.Danger : ButtonStyle.Success));
+                const row2 = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('defense_toggle_bot').setLabel(botLabel).setStyle(st.antBot === 'on' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_link').setLabel(linkLabel).setStyle(st.antLink === 'on' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_spam').setLabel(spamLabel).setStyle(st.antSpam === 'on' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_fake').setLabel(fakeLabel).setStyle(st.antFake === 'online' ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId('defense_toggle_adm').setLabel(admLabel).setStyle(st.antAdm === 'on' ? ButtonStyle.Danger : ButtonStyle.Success));
                 const row3 = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('defense_config_limits').setLabel('🛠️ Configurar limites').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('defense_manage_config_permission').setLabel('🛠️ Permissão de configuração').setStyle(ButtonStyle.Primary));
                 return [row1, row2, row3];
             };
@@ -109,11 +111,15 @@ export default createCommand({
                 return;
             }
             
+            const openerId = interaction.user.id;
             const collector = msg.createMessageComponentCollector({ time: 120_000 });
             collector.on('collect', async (i) => {
-                if (i.user.id !== interaction.user.id)
-                    return i.reply({ content: 'Ação não autorizada.', ephemeral: true });
                 const id = i.customId;
+                // Only the user who opened the panel may interact with its buttons
+                if (i.user.id !== openerId) {
+                    try { if (!i.replied && !i.deferred) await i.reply({ content: 'Apenas quem abriu o painel pode usar estes botões.', ephemeral: true }); else await i.deferUpdate(); } catch (e) { }
+                    return;
+                }
                 // Se a ação não abrir um modal, ack rapidamente para evitar
                 // 'Unknown interaction' (expiração da interação). Modal flows
                 // (permission/config) não devem usar deferUpdate.
@@ -179,7 +185,18 @@ export default createCommand({
                                     }
                                     catch (e) { }
                                 }
-                            }
+                                    // Try to update the panel UI (ephemeral command reply) so the embed reflects changes.
+                                    try {
+                                        const st = await buildState();
+                                        try {
+                                            await interaction.editReply({ embeds: [buildEmbed(st)], components: buildRows(st) });
+                                        }
+                                        catch (e) {
+                                            try { await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null); } catch (e) { }
+                                        }
+                                    }
+                                    catch (e) { }
+                                }
                         };
                 if (id === 'defense_manage_config_permission') {
                     if (i.user.id !== guild.ownerId)
@@ -194,7 +211,7 @@ export default createCommand({
                     modal.addComponents(new ActionRowBuilder().addComponents(input));
                     await i.showModal(modal);
                     try {
-                        const submit = await i.awaitModalSubmit({ time: 120000, filter: (m) => m.user.id === interaction.user.id });
+                        const submit = await i.awaitModalSubmit({ time: 120000, filter: (m) => m.user.id === i.user.id });
                         const raw = submit.fields.getTextInputValue('allowed')?.trim() || '';
                         const parsed = raw
                             .split(',')
@@ -210,18 +227,68 @@ export default createCommand({
                             .filter(Boolean);
                         const ids = Array.from(new Set(parsed));
                         const validIds = ids.filter(id => guild.members.cache.has(id));
-                        await doc.updateOne({ $set: { 'defense.allowedUsers': validIds } });
+                        try {
+                            await doc.updateOne({ $set: { 'defense.allowedUsers': validIds } });
+                        }
+                        catch (e) {
+                            try { console.error('[defenseall] failed updating allowedUsers', e); } catch (e2) { }
+                            try { await submit.reply({ content: 'Erro ao atualizar lista de permitidos.', ephemeral: true }); } catch (e) { }
+                        }
+                        // Also update cache via setAndCache so cached readers see the change quickly
+                        try {
+                            await setAndCache(`defense_${guildId}.allowedUsers`, validIds);
+                        }
+                        catch (e) {
+                            try { console.warn('[defenseall] setAndCache failed', e); } catch (e2) { }
+                        }
                         await submit.reply({ content: `Lista de permitidos atualizada (${validIds.length}).`, ephemeral: true });
                         const st2 = await buildState();
-                        const parent = i.message;
-                        await parent.edit({ embeds: [buildEmbed(st2)], components: buildRows(st2) }).catch(() => null);
+                        // Try multiple fallbacks to update the panel UI
+                        const panelPayload = { embeds: [buildEmbed(st2)], components: buildRows(st2) };
+                        const tryUpdate = async () => {
+                            // prefer editing the original interaction reply if deferred
+                            try {
+                                if (interaction.deferred) {
+                                    await interaction.editReply(panelPayload);
+                                    return true;
+                                }
+                            }
+                            catch (e) { }
+                            // try stored msg (panel message)
+                            try {
+                                if (msg && msg.edit) {
+                                    await msg.edit(panelPayload);
+                                    return true;
+                                }
+                            }
+                            catch (e) { }
+                            // try the button interaction message
+                            try {
+                                const parent = i.message;
+                                if (parent && parent.edit) {
+                                    await parent.edit(panelPayload);
+                                    return true;
+                                }
+                            }
+                            catch (e) { }
+                            return false;
+                        };
+                        try { await tryUpdate(); } catch (e) { }
                     }
                     catch { }
                     return;
                 }
                 // checagem geral de permissão: apenas dono do servidor ou usuários autorizados podem usar os botões de configuração
                 if (i.user.id !== guild.ownerId && !(Array.isArray(allowedUsers) && allowedUsers.includes(i.user.id))) {
-                    return i.reply({ content: 'Sem permissão para alterar configurações. Peça a **Posse** do servidor para autorizar.', ephemeral: true });
+                    try {
+                        if (!i.replied && !i.deferred) {
+                            return await i.reply({ content: 'Sem permissão para alterar configurações. Peça a **Posse** do servidor para autorizar.', ephemeral: true });
+                        }
+                        else {
+                            try { return await i.followUp({ content: 'Sem permissão para alterar configurações. Peça a **Posse** do servidor para autorizar.', ephemeral: true }); } catch (e) { try { await i.deferUpdate(); } catch (e2) { } return; }
+                        }
+                    }
+                    catch (e) { try { await i.deferUpdate(); } catch (e2) { } return; }
                 }
                 if (id === 'defense_toggle_role')
                     await (async () => {
@@ -357,6 +424,28 @@ export default createCommand({
                             catch { }
                         }
                     })();
+                else if (id === 'defense_toggle_adm')
+                    await (async () => {
+                        try {
+                            try {
+                                const curState = await buildState();
+                                const disabledRows = buildRows(curState).map(r => {
+                                    r.components = r.components.map(c => c.setDisabled ? c.setDisabled(true) : c);
+                                    return r;
+                                });
+                                await msg.edit({ components: disabledRows }).catch(() => null);
+                            }
+                            catch { }
+                            await toggle(`antadm_${guildId}`);
+                        }
+                        finally {
+                            try {
+                                const st = await buildState();
+                                await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                            }
+                            catch { }
+                        }
+                    })();
                 else if (id === 'defense_toggle_spam') {
                     await (async () => {
                         try {
@@ -417,7 +506,7 @@ export default createCommand({
                     modal1.addComponents(new ActionRowBuilder().addComponents(roleLimitInput), new ActionRowBuilder().addComponents(channelLimitInput), new ActionRowBuilder().addComponents(spamLimitInput), new ActionRowBuilder().addComponents(punishDurationInput), new ActionRowBuilder().addComponents(ageInput));
                     await i.showModal(modal1);
                     try {
-                        const submit1 = await i.awaitModalSubmit({ time: 120000, filter: (m) => m.user.id === interaction.user.id });
+                        const submit1 = await i.awaitModalSubmit({ time: 120000, filter: (m) => m.user.id === i.user.id });
                         const roleLimitRaw = submit1.fields.getTextInputValue('role_limit')?.trim();
                         const channelLimitRaw = submit1.fields.getTextInputValue('channel_limit')?.trim();
                         const spamLimitRaw = submit1.fields.getTextInputValue('spam_limit')?.trim();
