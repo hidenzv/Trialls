@@ -10,7 +10,7 @@ export async function getCommandsLogChannel(guild) {
         const ch = guild.channels.cache.get(id);
         return ch && ch.isTextBased() ? ch : undefined;
     }
-    catch {
+    catch (e) {
         return undefined;
     }
 }

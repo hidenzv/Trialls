@@ -3,6 +3,11 @@ import { t } from "../utils.js";
 export const guildSchema = new Schema({
     id: t.string,
     ticketsCounter: { type: Number, default: 0 },
+    // tickets-related fields
+    ticketsPanel: { type: Schema.Types.Mixed, default: null },
+    ticketsFunctions: { type: Array, default: [] },
+    ticketsPostClaim: { type: Schema.Types.Mixed, default: null },
+    ticketsLogsChannel: { type: String, default: null },
     prefix: String,
     // allow dynamic channel keys (logs, editado, apagado, etc.)
     channels: { type: Schema.Types.Mixed, default: {} },

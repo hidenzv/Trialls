@@ -25,6 +25,14 @@ export default createCommand({
             return;
         }
         const sub = interaction.options.getSubcommand(false) ?? 'status';
+        // ACK rápido para evitar "The application did not respond" ao abrir o painel.
+        if (sub === 'painel') {
+            try {
+                // Defer sem ephemeral para criar uma mensagem editável em canal
+                await interaction.deferReply();
+            }
+            catch (err) { }
+        }
         const key = `defense_${guild.id}`;
         if (sub === 'setlog') {
             const channel = interaction.options.getChannel('canal', true);
@@ -35,7 +43,7 @@ export default createCommand({
         if (sub === 'painel') {
             const guildId = guild.id;
             const statusIcon = (v) => (v === 'on' || v === 'online') ? '🟢' : (v === 'off' || v === 'offline') ? '🔴' : '⚪';
-            const buildState = async () => {
+                const buildState = async () => {
                 const guildDoc = await getOrCreateGuild(guildId).catch(() => null);
                 const allowedUsers = Array.isArray(guildDoc?.defense?.allowedUsers) ? guildDoc.defense.allowedUsers : [];
                 const antRole = (await db.get(`ant_delete_role_${guildId}`)) || 'off';
@@ -46,10 +54,11 @@ export default createCommand({
                 const antFake = (await db.get(`antfake_${guildId}`)) || 'offline';
                 const antSpam = (await db.get(`antspam_${guildId}`)) || 'off';
                 const minAge = (await db.get(`defense_${guildId}.minAge`)) || '152d';
-                const roleLimit = (await db.get(`roleLimit_${guildId}`)) || (await db.get(`rclimit_${guildId}`)) || null;
-                const channelLimit = (await db.get(`channelLimit_${guildId}`)) || (await db.get(`rclimit_${guildId}`)) || null;
-                const spamLimit = (await db.get(`spamLimit_${guildId}`)) || null;
-                const punishDuration = (await db.get(`punishmentDuration_${guildId}`)) || null;
+                // Prefer storing limits inside guild.defense for consistency.
+                const roleLimit = (await db.get(`defense_${guildId}.roleLimit`)) || (await db.get(`roleLimit_${guildId}`)) || (await db.get(`rclimit_${guildId}`)) || null;
+                const channelLimit = (await db.get(`defense_${guildId}.channelLimit`)) || (await db.get(`channelLimit_${guildId}`)) || (await db.get(`rclimit_${guildId}`)) || null;
+                const spamLimit = (await db.get(`defense_${guildId}.spamLimit`)) || (await db.get(`spamLimit_${guildId}`)) || null;
+                const punishDuration = (await db.get(`defense_${guildId}.punishmentDuration`)) || (await db.get(`punishmentDuration_${guildId}`)) || null;
                 const logChannelId = (await db.get(`defense_${guildId}.log`)) || null;
                 return { antRole, antChannel, antPunish, antLink, antBot, antFake, antSpam, minAge, allowedUsers, roleLimit, channelLimit, spamLimit, punishDuration, logChannelId };
             };
@@ -80,22 +89,79 @@ export default createCommand({
             };
             const initial = await buildState();
             let msg;
-            msg = await safeInteractionReply(interaction, { embeds: [buildEmbed(initial)], components: buildRows(initial), ephemeral: true, fetchReply: true });
+            // Se já deferimos, editar a reply deferida evita Unknown interaction.
+            if (interaction.deferred) {
+                try {
+                    // editReply sem ephemeral => mensagem pública editável
+                    msg = await interaction.editReply({ embeds: [buildEmbed(initial)], components: buildRows(initial) });
+                }
+                catch (err) {
+ 
+                    msg = await safeInteractionReply(interaction, { embeds: [buildEmbed(initial)], components: buildRows(initial), fetchReply: true });
+                }
+            }
+            else {
+                msg = await safeInteractionReply(interaction, { embeds: [buildEmbed(initial)], components: buildRows(initial), fetchReply: true });
+            }
             if (!msg) {
                 await safeInteractionReply(interaction, { content: 'Erro ao abrir o painel de defesa.', ephemeral: true });
                 return;
             }
+            
             const collector = msg.createMessageComponentCollector({ time: 120_000 });
             collector.on('collect', async (i) => {
                 if (i.user.id !== interaction.user.id)
                     return i.reply({ content: 'Ação não autorizada.', ephemeral: true });
                 const id = i.customId;
+                // Se a ação não abrir um modal, ack rapidamente para evitar
+                // 'Unknown interaction' (expiração da interação). Modal flows
+                // (permission/config) não devem usar deferUpdate.
+                const opensModal = id === 'defense_manage_config_permission' || id === 'defense_config_limits';
+                if (!opensModal) {
+                    try {
+                        await i.deferUpdate();
+                    }
+                    catch (err) { }
+                }
                 const doc = await getOrCreateGuild(guildId);
                 const allowedUsers = Array.isArray(doc?.defense?.allowedUsers) ? doc.defense.allowedUsers : [];
                 const toggle = async (keyName, onValue = 'on', offValue = 'off') => {
-                    const cur = (await db.get(keyName)) || offValue;
-                    const next = cur === offValue ? onValue : offValue;
-                    await db.set(keyName, next);
+                    try {
+                        const cur = (await db.get(keyName)) || offValue;
+                        const next = cur === offValue ? onValue : offValue;
+                        await db.set(keyName, next);
+                        const verified = await db.get(keyName);
+                        // Extra diagnostics: if this is a guild-scoped key, inspect guild doc directly
+                        const m = String(keyName).match(/^(.*)_([0-9]{15,20})$/);
+                        if (m) {
+                            const prefix = m[1];
+                            const gid = m[2];
+                            try {
+                                const mongoose = (await import('mongoose')).default;
+                                const GuildModel = mongoose.models.guild;
+                                if (GuildModel) {
+                                    await GuildModel.findOne({ id: gid }).lean().exec();
+                                }
+                            }
+                            catch (e) { }
+                        }
+                        // also compute and log the rebuilt state to see what buildState will read
+                        try {
+                            await buildState();
+                        }
+                        catch (e) { }
+                        // defensive write: ensure kv collection has the updated value
+                        try {
+                            const mongoose = (await import('mongoose')).default;
+                            const KV = mongoose.models.kv;
+                            if (KV) {
+                                await KV.findOneAndUpdate({ key: keyName }, { value: next }, { upsert: true }).exec();
+                            }
+                        }
+                        catch (e) { }
+                        return next;
+                    }
+                    catch (err) { throw err; }
                 };
                 if (id === 'defense_manage_config_permission') {
                     if (i.user.id !== guild.ownerId)
@@ -140,19 +206,161 @@ export default createCommand({
                     return i.reply({ content: 'Sem permissão para alterar configurações. Peça a **Posse** do servidor para autorizar.', ephemeral: true });
                 }
                 if (id === 'defense_toggle_role')
-                    await toggle(`ant_delete_role_${guildId}`);
+                    await (async () => {
+                        try {
+                            // disable buttons while processing
+                            try {
+                                const curState = await buildState();
+                                const disabledRows = buildRows(curState).map(r => {
+                                    r.components = r.components.map(c => c.setDisabled ? c.setDisabled(true) : c);
+                                    return r;
+                                });
+                                await msg.edit({ components: disabledRows }).catch(() => null);
+                            }
+                            catch { }
+                            await toggle(`ant_delete_role_${guildId}`);
+                        }
+                        finally {
+                            // re-enable and update UI
+                            try {
+                                const st = await buildState();
+                                await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                            }
+                            catch { }
+                        }
+                    })();
                 else if (id === 'defense_toggle_channel')
-                    await toggle(`ant_delete_channel_${guildId}`);
+                    await (async () => {
+                        try {
+                            try {
+                                const curState = await buildState();
+                                const disabledRows = buildRows(curState).map(r => {
+                                    r.components = r.components.map(c => c.setDisabled ? c.setDisabled(true) : c);
+                                    return r;
+                                });
+                                await msg.edit({ components: disabledRows }).catch(() => null);
+                            }
+                            catch { }
+                            await toggle(`ant_delete_channel_${guildId}`);
+                        }
+                        finally {
+                            try {
+                                const st = await buildState();
+                                await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                            }
+                            catch { }
+                        }
+                    })();
                 else if (id === 'defense_toggle_punish')
-                    await toggle(`ant_manual_ban_${guildId}`);
+                    await (async () => {
+                        try {
+                            try {
+                                const curState = await buildState();
+                                const disabledRows = buildRows(curState).map(r => {
+                                    r.components = r.components.map(c => c.setDisabled ? c.setDisabled(true) : c);
+                                    return r;
+                                });
+                                await msg.edit({ components: disabledRows }).catch(() => null);
+                            }
+                            catch { }
+                            await toggle(`ant_manual_ban_${guildId}`);
+                        }
+                        finally {
+                            try {
+                                const st = await buildState();
+                                await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                            }
+                            catch { }
+                        }
+                    })();
                 else if (id === 'defense_toggle_link')
-                    await toggle(`ant_link_${guildId}`);
+                    await (async () => {
+                        try {
+                            try {
+                                const curState = await buildState();
+                                const disabledRows = buildRows(curState).map(r => {
+                                    r.components = r.components.map(c => c.setDisabled ? c.setDisabled(true) : c);
+                                    return r;
+                                });
+                                await msg.edit({ components: disabledRows }).catch(() => null);
+                            }
+                            catch { }
+                            await toggle(`ant_link_${guildId}`);
+                        }
+                        finally {
+                            try {
+                                const st = await buildState();
+                                await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                            }
+                            catch { }
+                        }
+                    })();
                 else if (id === 'defense_toggle_bot')
-                    await toggle(`ant_bot_${guildId}`);
+                    await (async () => {
+                        try {
+                            try {
+                                const curState = await buildState();
+                                const disabledRows = buildRows(curState).map(r => {
+                                    r.components = r.components.map(c => c.setDisabled ? c.setDisabled(true) : c);
+                                    return r;
+                                });
+                                await msg.edit({ components: disabledRows }).catch(() => null);
+                            }
+                            catch { }
+                            await toggle(`ant_bot_${guildId}`);
+                        }
+                        finally {
+                            try {
+                                const st = await buildState();
+                                await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                            }
+                            catch { }
+                        }
+                    })();
                 else if (id === 'defense_toggle_fake')
-                    await toggle(`antfake_${guildId}`, 'online', 'offline');
+                    await (async () => {
+                        try {
+                            try {
+                                const curState = await buildState();
+                                const disabledRows = buildRows(curState).map(r => {
+                                    r.components = r.components.map(c => c.setDisabled ? c.setDisabled(true) : c);
+                                    return r;
+                                });
+                                await msg.edit({ components: disabledRows }).catch(() => null);
+                            }
+                            catch { }
+                            await toggle(`antfake_${guildId}`, 'online', 'offline');
+                        }
+                        finally {
+                            try {
+                                const st = await buildState();
+                                await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                            }
+                            catch { }
+                        }
+                    })();
                 else if (id === 'defense_toggle_spam') {
-                    await toggle(`antspam_${guildId}`);
+                    await (async () => {
+                        try {
+                            try {
+                                const curState = await buildState();
+                                const disabledRows = buildRows(curState).map(r => {
+                                    r.components = r.components.map(c => c.setDisabled ? c.setDisabled(true) : c);
+                                    return r;
+                                });
+                                await msg.edit({ components: disabledRows }).catch(() => null);
+                            }
+                            catch { }
+                            await toggle(`antspam_${guildId}`);
+                        }
+                        finally {
+                            try {
+                                const st = await buildState();
+                                await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                            }
+                            catch { }
+                        }
+                    })();
                 }
                 else if (id === 'defense_config_limits') {
                     // Modal único: limites de cargo/canal/spam, duração da punição e idade mínima (ant-fake)
@@ -163,25 +371,25 @@ export default createCommand({
                         .setLabel('Limite de cargos deletados (ex: 3, 5, 10)')
                         .setStyle(TextInputStyle.Short)
                         .setRequired(false)
-                        .setPlaceholder(((await db.get(`roleLimit_${guildId}`)) || (await db.get(`rclimit_${guildId}`)) || 3).toString());
+                        .setPlaceholder(((st.roleLimit) || 3).toString());
                     const channelLimitInput = new TextInputBuilder()
                         .setCustomId('channel_limit')
                         .setLabel('Limite de canais deletados (ex: 3, 5, 10)')
                         .setStyle(TextInputStyle.Short)
                         .setRequired(false)
-                        .setPlaceholder(((await db.get(`channelLimit_${guildId}`)) || (await db.get(`rclimit_${guildId}`)) || 3).toString());
+                        .setPlaceholder(((st.channelLimit) || 3).toString());
                     const spamLimitInput = new TextInputBuilder()
                         .setCustomId('spam_limit')
                         .setLabel('Limite de mensagens em 5s (ex: 3, 5, 10)')
                         .setStyle(TextInputStyle.Short)
                         .setRequired(false)
-                        .setPlaceholder(((await db.get(`spamLimit_${guildId}`)) || 7).toString());
+                        .setPlaceholder(((st.spamLimit) || 7).toString());
                     const punishDurationInput = new TextInputBuilder()
                         .setCustomId('punish_duration')
                         .setLabel('Tempo de punição (ex: 1d, 5m, 20s)')
                         .setStyle(TextInputStyle.Short)
                         .setRequired(false)
-                        .setPlaceholder(((await db.get(`punishmentDuration_${guildId}`)) || '5m').toString());
+                        .setPlaceholder(((st.punishDuration) || '5m').toString());
                     const ageInput = new TextInputBuilder()
                         .setCustomId('idade')
                         .setLabel('Idade mínima (ex: 152d, 6m, 1y)')
@@ -200,16 +408,25 @@ export default createCommand({
                         const roleLimit = roleLimitRaw && /^[0-9]+$/.test(roleLimitRaw) ? Number(roleLimitRaw) : undefined;
                         const channelLimit = channelLimitRaw && /^[0-9]+$/.test(channelLimitRaw) ? Number(channelLimitRaw) : undefined;
                         const spamLimit = spamLimitRaw && /^[0-9]+$/.test(spamLimitRaw) ? Number(spamLimitRaw) : undefined;
-                        if (roleLimit !== undefined)
-                            await db.set(`roleLimit_${guildId}`, roleLimit);
-                        if (channelLimit !== undefined)
-                            await db.set(`channelLimit_${guildId}`, channelLimit);
-                        if (spamLimit !== undefined)
-                            await db.set(`spamLimit_${guildId}`, spamLimit);
+                        
+                        if (roleLimit !== undefined) {
+                            // store inside guild.defense for consistency
+                            await db.set(`defense_${guildId}.roleLimit`, roleLimit);
+                            
+                        }
+                        if (channelLimit !== undefined) {
+                            await db.set(`defense_${guildId}.channelLimit`, channelLimit);
+                            
+                        }
+                        if (spamLimit !== undefined) {
+                            await db.set(`defense_${guildId}.spamLimit`, spamLimit);
+                            
+                        }
                         if (punishDurationRaw) {
                             // Aceita formato como 1d, 5m, 20s e salva como string
                             if (/^[0-9]+[smhd]$/.test(punishDurationRaw)) {
-                                await db.set(`punishmentDuration_${guildId}`, punishDurationRaw);
+                                await db.set(`defense_${guildId}.punishmentDuration`, punishDurationRaw);
+                                
                             }
                             else {
                                 await submit1.followUp({ content: 'Tempo de punição inválido. Use formato 20s, 5m ou 1d.', ephemeral: true });
@@ -226,7 +443,34 @@ export default createCommand({
                     return;
                 }
                 const st = await buildState();
-                await i.update({ embeds: [buildEmbed(st)], components: buildRows(st), ephemeral: true });
+                // Prefer editar a mensagem do componente (se disponível). Como já
+                // fizemos deferUpdate para a maioria dos casos acima, isso evita
+                // Unknown interaction. Se falhar, tentamos fallback e logamos.
+                try {
+                    // Prefer editar a mensagem do painel (`msg`) capturada ao criar o collector.
+                    if (msg && msg.edit) {
+                        const edited = await msg.edit({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch((e) => { throw e; });
+                        
+                    }
+                    else {
+                        const parent = i.message;
+                        if (parent?.edit) {
+                            await parent.edit({ embeds: [buildEmbed(st)], components: buildRows(st) });
+                        }
+                        else {
+                            await interaction.editReply({ embeds: [buildEmbed(st)], components: buildRows(st) }).catch(() => null);
+                        }
+                    }
+                }
+                catch (err) {
+
+                    try {
+                        await interaction.followUp({ content: 'Painel atualizado; não foi possível atualizar a interface automaticamente. Abra o painel novamente para ver as mudanças.', ephemeral: true }).catch(() => null);
+                    }
+                    catch (e) {
+
+                    }
+                }
             });
             collector.on('end', async () => {
                 try {

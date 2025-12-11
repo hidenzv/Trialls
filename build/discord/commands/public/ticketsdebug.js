@@ -1,6 +1,6 @@
 import { ApplicationCommandType, PermissionFlagsBits } from 'discord.js';
 import { createCommand } from '#base';
-import { qdb } from '#database';
+import { db as mongoDb, mongoEnabled } from '#database';
 export default createCommand({
     name: 'ticketsdebug',
     description: 'Mostra os dados do painel de tickets desta guild',
@@ -12,8 +12,16 @@ export default createCommand({
             return;
         }
         const guildId = interaction.guildId;
-        const panel = await qdb.get(`tickets_panel_${guildId}`);
-        const funcs = await qdb.get(`tickets_functions_${guildId}`);
+        let panel = null;
+        let funcs = [];
+        try {
+            if (mongoEnabled && mongoDb && mongoDb.guilds) {
+                const g = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null) || {};
+                panel = g.ticketsPanel || null;
+                funcs = Array.isArray(g.ticketsFunctions) ? g.ticketsFunctions : [];
+            }
+        }
+        catch (e) { panel = null; funcs = []; }
         const payload = {
             guildId,
             panel: panel ?? null,

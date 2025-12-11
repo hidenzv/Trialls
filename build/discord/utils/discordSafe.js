@@ -127,7 +127,7 @@ export async function safeInteractionReply(interaction, options) {
                                             break;
                                         }
                                     }
-                                    catch { }
+                                    catch (e) { }
                                 }
                                 if (found) {
                                     // mutate embed author icon to use attachment://
@@ -140,18 +140,18 @@ export async function safeInteractionReply(interaction, options) {
                                     try {
                                         files.push(new AttachmentBuilder(found));
                                     }
-                                    catch { }
+                                    catch (e) { }
                                 }
                             }
                         }
-                        catch { }
+                        catch (e) { }
                     }
                 }
                 if (files.length)
                     payload.files = files;
             }
         }
-        catch { }
+        catch (e) { }
         if (!interaction.replied && !interaction.deferred) {
             return await interaction.reply(payload);
         }
@@ -165,7 +165,7 @@ export async function safeInteractionReply(interaction, options) {
                 return await safeSend(interaction.channel, payload2);
             }
         }
-        catch { }
+        catch (e) { }
         return null;
     }
 }

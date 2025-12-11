@@ -1,6 +1,6 @@
 import { PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, ApplicationCommandType } from 'discord.js';
 import { createCommand } from '#base';
-import { qdb } from '#database';
+import { db as mongoDb, mongoEnabled } from '#database';
 export default createCommand({
     name: 'tickets',
     description: 'Gerenciar e postar o painel de tickets (unificado)',
@@ -12,8 +12,16 @@ export default createCommand({
             return;
         }
         const guildId = interaction.guildId;
-        const panel = (await qdb.get(`tickets_panel_${guildId}`));
-        const funcs = (await qdb.get(`tickets_functions_${guildId}`)) || [];
+        let panel = {};
+        let funcs = [];
+        try {
+            if (mongoEnabled && mongoDb && mongoDb.guilds) {
+                const g = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null) || {};
+                panel = g.ticketsPanel || {};
+                funcs = Array.isArray(g.ticketsFunctions) ? g.ticketsFunctions : [];
+            }
+        }
+        catch (e) { panel = {}; funcs = []; }
         function resolveColor(c) {
             const fallback = 0x5865F2;
             try {

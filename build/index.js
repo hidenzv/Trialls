@@ -5,7 +5,7 @@ process.on('unhandledRejection', (reason, promise) => {
     try {
         logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
     }
-    catch {
+    catch (e) {
         console.error(reason);
     }
 });
@@ -13,7 +13,7 @@ process.on('uncaughtException', (err) => {
     try {
         logger.error('Uncaught Exception:', err);
     }
-    catch {
+    catch (e) {
         console.error(err);
     }
     // give a chance to flush logs, then exit with failure
@@ -23,14 +23,14 @@ process.on('SIGINT', async () => {
     try {
         logger.info('SIGINT received, shutting down gracefully...');
     }
-    catch { }
+    catch (e) { }
     setTimeout(() => process.exit(0), 500);
 });
 process.on('SIGTERM', async () => {
     try {
         logger.info('SIGTERM received, shutting down gracefully...');
     }
-    catch { }
+    catch (e) { }
     setTimeout(() => process.exit(0), 500);
 });
 (async () => {
@@ -41,7 +41,7 @@ process.on('SIGTERM', async () => {
         try {
             logger.error('Bootstrap failed:', err);
         }
-        catch {
+        catch (e) {
             console.error(err);
         }
         setTimeout(() => process.exit(1), 500);

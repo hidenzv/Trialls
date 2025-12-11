@@ -4,6 +4,51 @@ import { qdb } from '#database';
 import { db as mongoDb, mongoEnabled } from '../../../database/index.js';
 import { safeSend, safeAddMember, safeCreateThread, safeFetchThreads, safeFetchMessages, safeFetchMessage, hasChannelPermissions } from '../../utils/discordSafe.js';
 const db = qdb;
+// Helpers to read/write the tickets panel using Mongo as primary when available
+async function readPanelByGuild(guildId) {
+    const keys = getGuildKeys(guildId);
+    try {
+        if (mongoEnabled && mongoDb && mongoDb.guilds) {
+            const doc = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null);
+            if (doc && doc.ticketsPanel)
+                return doc.ticketsPanel;
+        }
+    }
+    catch (e) { }
+    try {
+        return await db.get(keys.panel) || {};
+    }
+    catch (e) { return {}; }
+}
+
+async function writePanelByGuild(guildId, panelObj) {
+    try {
+        if (mongoEnabled && mongoDb && mongoDb.guilds) {
+            await mongoDb.guilds.updateOne({ id: guildId }, { $set: { ticketsPanel: panelObj } }, { upsert: true }).catch(() => null);
+        }
+    }
+    catch (e) { }
+}
+// Helpers for tickets functions list (Mongo-primary)
+async function readFunctionsByGuild(guildId) {
+    try {
+        if (mongoEnabled && mongoDb && mongoDb.guilds) {
+            const g = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null) || {};
+            return Array.isArray(g.ticketsFunctions) ? g.ticketsFunctions : [];
+        }
+    }
+    catch (e) { }
+    return [];
+}
+
+async function writeFunctionsByGuild(guildId, list) {
+    try {
+        if (mongoEnabled && mongoDb && mongoDb.guilds) {
+            await mongoDb.guilds.updateOne({ id: guildId }, { $set: { ticketsFunctions: Array.isArray(list) ? list : [] } }, { upsert: true }).catch(() => null);
+        }
+    }
+    catch (e) { }
+}
 // Cache simples em memória para tickets abertos: key = `${guildId}:${userId}` -> threadId
 const openTicketCache = new Map();
 function isStaff(member, panel) {
@@ -35,8 +80,13 @@ async function getThreadOpener(thread) {
     try {
         if (!thread || !thread.id)
             return null;
-        const key = `ticket_opener_${thread.id}`;
-        return await db.get(key);
+        if (mongoEnabled && mongoDb && mongoDb.ticketsOpeners) {
+            const doc = await mongoDb.ticketsOpeners.findOne({ _id: thread.id }).catch(() => null);
+            if (doc && doc.opener)
+                return doc.opener;
+            return null;
+        }
+        return null;
     }
     catch (e) {
         return null;
@@ -136,7 +186,14 @@ async function safeReply(interaction, options) {
 }
 async function buildPanelComponents(guildId) {
     const keys = getGuildKeys(guildId);
-    let functions = await db.get(keys.functions) || [];
+    let functions = [];
+    try {
+        if (mongoEnabled && mongoDb && mongoDb.guilds) {
+            const g = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null) || {};
+            functions = Array.isArray(g.ticketsFunctions) ? g.ticketsFunctions : [];
+        }
+    }
+    catch (e) { functions = []; }
     // Limite máximo de 5 funções (apenas para exibição)
     const validFunctions = functions.filter(f => typeof f?.nome === 'string' && f.nome.trim().length > 0);
     const displayFunctions = validFunctions.slice(0, 5);
@@ -197,9 +254,32 @@ async function buildPanelComponents(guildId) {
     const postRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_panel_post').setLabel('Postar mensagem').setStyle(ButtonStyle.Primary));
     return { userRow, adminRow, adminRow2, postRow };
 }
-async function buildPanelEmbed(guildId) {
+
+async function updatePublishedPanelIfExists(guildId, interaction) {
+    try {
+        try { console.log(`[tickets][updatePublishedPanelIfExists] guild=${guildId}`); } catch (e) { }
+        const keys = getGuildKeys(guildId);
+        const panel = await readPanelByGuild(guildId) || {};
+        const panelMsgId = panel.messageId;
+        const channelId = panel.channelId;
+        if (panelMsgId && channelId && interaction && interaction.guild) {
+            const channel = interaction.guild.channels.cache.get(channelId) || await interaction.guild.channels.fetch(channelId).catch(() => null);
+            if (channel && channel.isTextBased && channel.isTextBased()) {
+                const msg = await safeFetchMessage(channel, panelMsgId) || await channel.messages.fetch(panelMsgId).catch(() => null);
+                if (msg) {
+                    const embed = await buildPanelEmbed(guildId, interaction?.client);
+                    const { userRow } = await buildPanelComponents(guildId);
+                    try { console.log(`[tickets][updatePublishedPanelIfExists] editing message with userRow only guild=${guildId}`); } catch (e) { }
+                    await msg.edit({ embeds: [embed], components: [userRow] }).catch(() => null);
+                }
+            }
+        }
+    }
+    catch (e) { /* ignore errors updating external message */ }
+}
+async function buildPanelEmbed(guildId, client) {
     const keys = getGuildKeys(guildId);
-    const panel = await db.get(keys.panel) || {};
+    const panel = await readPanelByGuild(guildId) || {};
     const embed = new EmbedBuilder()
         .setTitle(panel.titulo || 'Central de Atendimento | Tickets')
         .setDescription(panel.descricao || 'Abra um ticket pelo menu abaixo.')
@@ -211,6 +291,8 @@ async function buildPanelEmbed(guildId) {
     else {
         embed.setImage(null);
     }
+    // NOTE: Do not append functions list into the public embed description.
+    // Functions are shown in the select menu; keep the embed as title/description/banner only.
     return embed;
 }
 async function openThreadAndControls(interaction, selectedValue) {
@@ -221,7 +303,7 @@ async function openThreadAndControls(interaction, selectedValue) {
     }
     // Buscar cargos admin/suporte salvos
     const keys = getGuildKeys(interaction.guildId);
-    let panel = await db.get(keys.panel) || {};
+    let panel = await readPanelByGuild(interaction.guildId) || {};
     // Criar thread privada
     const threadName = selectedValue?.toString().startsWith('ticket:') ? selectedValue.toString().slice('ticket:'.length) : selectedValue;
     // Verificação rápida usando cache em memória
@@ -278,42 +360,18 @@ async function openThreadAndControls(interaction, selectedValue) {
     }
     // Incrementar contador de tickets por guild e incluir no nome da thread
     let counter = 1;
-    // QuickDB current value (possible existing counters)
-    const qdbKey = `tickets_counter_${interaction.guildId}`;
-    const qdbVal = await db.get(qdbKey) || 0;
-    if (mongoEnabled && mongoDb?.guilds) {
-        try {
-            // Use $setOnInsert to initialize with QuickDB value if the guild doc is new,
-            // then atomically $inc by 1. Return the document after update.
-            const res = await mongoDb.guilds.findOneAndUpdate({ id: interaction.guildId }, { $setOnInsert: { ticketsCounter: Number(qdbVal) || 0 }, $inc: { ticketsCounter: 1 } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
+    // Counter is Mongo-primary now
+    try {
+        if (mongoEnabled && mongoDb?.guilds) {
+            const res = await mongoDb.guilds.findOneAndUpdate({ id: interaction.guildId }, { $setOnInsert: { ticketsCounter: 0 }, $inc: { ticketsCounter: 1 } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
             counter = res && (res.ticketsCounter != null) ? Number(res.ticketsCounter) : 1;
-            // Also synchronize QuickDB fallback key (best-effort)
-            try {
-                await db.set(qdbKey, counter);
-            }
-            catch { }
-            ;
         }
-        catch (e) {
-            // fallback para QuickDB se algo der errado
-            let q = qdbVal || 0;
-            q = Number(q) + 1;
-            try {
-                await db.set(qdbKey, q);
-            }
-            catch (err) { }
-            counter = q;
+        else {
+            counter = 1;
         }
     }
-    else {
-        // fallback single-instance: QuickDB
-        let q = qdbVal || 0;
-        q = Number(q) + 1;
-        try {
-            await db.set(qdbKey, q);
-        }
-        catch (err) { }
-        counter = q;
+    catch (e) {
+        counter = 1;
     }
     const threadLabel = `${threadName}`;
     // Verificar permissões do bot no canal antes de criar thread
@@ -346,12 +404,16 @@ async function openThreadAndControls(interaction, selectedValue) {
     // As roles configuradas seguem sendo mencionadas na mensagem inicial.
     // Persiste quem abriu o ticket (útil para checagens em múltiplas instâncias)
     try {
-        await db.set(`ticket_opener_${thread.id}`, interaction.user.id);
+        if (mongoEnabled && mongoDb && mongoDb.ticketsOpeners) {
+            await mongoDb.ticketsOpeners.updateOne({ _id: thread.id }, { $set: { guildId: interaction.guildId, opener: interaction.user.id } }, { upsert: true }).catch(() => null);
+        }
     }
     catch (e) { }
     // Salva o número do ticket associado a esta thread
     try {
-        await db.set(`ticket_number_${thread.id}`, counter);
+        if (mongoEnabled && mongoDb && mongoDb.ticketsNumbers) {
+            await mongoDb.ticketsNumbers.updateOne({ _id: thread.id }, { $set: { guildId: interaction.guildId, number: counter } }, { upsert: true }).catch(() => null);
+        }
     }
     catch (e) { }
     const adminRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_admin_notify').setLabel('Notificar').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket_admin_rename').setLabel('Renomear').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_admin_delete_save').setLabel('Deletar e Salvar').setStyle(ButtonStyle.Danger));
@@ -378,7 +440,7 @@ async function openThreadAndControls(interaction, selectedValue) {
             mentionStr = ids.map((id) => `<@&${id}>`).join(' ');
     }
     // Busca dados da função selecionada e monta a embed da thread usando apenas a "pre" e banner da função
-    const funcs = await db.get(keys.functions) || [];
+    const funcs = await readFunctionsByGuild(interaction.guildId) || [];
     const funcName = threadName?.toString() || '';
     const funcItem = funcs.find(f => typeof f?.nome === 'string' && f.nome.trim().toLowerCase() === funcName.toLowerCase());
     let threadEmbed;
@@ -423,7 +485,7 @@ async function openThreadAndControls(interaction, selectedValue) {
     catch (e) { }
     // Envia mensagem pequena de saudação/instrução dentro da thread
     try {
-        const panelData = await db.get(keys.panel) || {};
+        const panelData = await readPanelByGuild(interaction.guildId) || {};
         const smallEmbed = new EmbedBuilder()
             .setDescription(`Olá, <@${interaction.user.id}>. Em que podemos ajudar?`)
             .setColor(resolveColor(panelData.cor))
@@ -452,7 +514,14 @@ async function saveTranscriptAndDelete(interaction) {
     const closedAt = new Date();
     const opener = firstMsg && firstMsg.author ? (firstMsg.author.tag || firstMsg.author.id || 'Desconhecido') : 'Desconhecido';
     const closer = interaction.user?.tag || interaction.user?.id || 'Desconhecido';
-    const ticketNumber = await db.get(`ticket_number_${thread.id}`);
+    let ticketNumber = null;
+    try {
+        if (mongoEnabled && mongoDb && mongoDb.ticketsNumbers) {
+            const docNum = await mongoDb.ticketsNumbers.findOne({ _id: thread.id }).catch(() => null);
+            ticketNumber = docNum && docNum.number ? docNum.number : null;
+        }
+    }
+    catch (e) { ticketNumber = null; }
     const participants = Array.from(new Set(sortedMessages.map((m) => m.author ? (m.author.tag || m.author.id) : 'Desconhecido')));
     const lines = sortedMessages.map((m) => `[${new Date(m.createdTimestamp).toLocaleString()}] ${m.author ? (m.author.tag || m.author.id) : 'Desconhecido'}: ${m.content}`);
     const transcript = lines.join('\n');
@@ -464,7 +533,14 @@ async function saveTranscriptAndDelete(interaction) {
     // incluir número do ticket se houver
     ticketNumber ? { name: 'Número do ticket', value: `#${ticketNumber}`, inline: true } : { name: 'Número do ticket', value: 'N/A', inline: true }, { name: 'Nome do ticket', value: thread.name || 'Desconhecido', inline: true }, { name: 'ID do ticket', value: thread.id || 'Desconhecido', inline: true }, { name: 'Função', value: (thread.name || '').replace('ticket-', '') || 'Desconhecido', inline: true }, { name: 'Abertura', value: openedAt.toLocaleString(), inline: true }, { name: 'Fechamento', value: closedAt.toLocaleString(), inline: true }, { name: 'Quem abriu', value: opener, inline: true }, { name: 'Quem fechou', value: closer, inline: true }, { name: 'Participantes', value: participants.join(', ') || 'Nenhum', inline: false }, { name: 'Quantidade de mensagens', value: sortedMessages.length.toString(), inline: true });
     const keys = getGuildKeys(interaction.guildId);
-    const logsChannelId = await db.get(keys.logs) || null;
+    let logsChannelId = null;
+    try {
+        if (mongoEnabled && mongoDb && mongoDb.guilds) {
+            const g = await mongoDb.guilds.findOne({ id: interaction.guildId }).catch(() => null) || {};
+            logsChannelId = g.ticketsLogsChannel || null;
+        }
+    }
+    catch (e) { logsChannelId = null; }
     if (logsChannelId) {
         const logsChannel = interaction.guild.channels.cache.get(logsChannelId);
         if (logsChannel?.isTextBased()) {
@@ -517,11 +593,15 @@ async function saveTranscriptAndDelete(interaction) {
     await thread.setArchived(true);
     // remover chaves associadas
     try {
-        await db.delete?.(`ticket_opener_${thread.id}`);
+        if (mongoEnabled && mongoDb && mongoDb.ticketsOpeners) {
+            await mongoDb.ticketsOpeners.deleteOne({ _id: thread.id }).catch(() => null);
+        }
     }
     catch (e) { }
     try {
-        await db.delete?.(`ticket_number_${thread.id}`);
+        if (mongoEnabled && mongoDb && mongoDb.ticketsNumbers) {
+            await mongoDb.ticketsNumbers.deleteOne({ _id: thread.id }).catch(() => null);
+        }
     }
     catch (e) { }
 }
@@ -540,7 +620,7 @@ export default createEvent({
                 case 'ticket_panel_mentions': {
                     // Modal para configurar até 5 cargos para menção
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const existing = Array.isArray(panel.mentionRoles) ? panel.mentionRoles : [];
                     const modal = new ModalBuilder().setCustomId('ticket_modal_mentions').setTitle('Configurar menções de cargos');
                     for (let i = 1; i <= 5; i++) {
@@ -559,7 +639,7 @@ export default createEvent({
                 }
                 case 'ticket_panel_roles': {
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const existing = Array.isArray(panel.staffRoles) ? panel.staffRoles : [];
                     const modal = new ModalBuilder().setCustomId('ticket_modal_roles').setTitle('Configurar cargos do painel');
                     // Permitir até 5 cargos de staff (admin/support/auxiliar...)
@@ -581,7 +661,7 @@ export default createEvent({
                 }
                 case 'ticket_panel_roles_quick': {
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const existing = Array.isArray(panel.staffRoles) ? panel.staffRoles : [];
                     const modal = new ModalBuilder().setCustomId('ticket_modal_roles_quick').setTitle('Configurar 3 cargos (rápido)');
                     for (let i = 1; i <= 3; i++) {
@@ -607,7 +687,7 @@ export default createEvent({
                     if (!thread)
                         return safeReply(interaction, { content: 'Uso inválido deste botão.', ephemeral: true });
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const adminRoleId = panel.adminRoleId;
                     const supportRoleId = panel.supportRoleId;
                     const openerId = await getThreadOpener(thread) || null;
@@ -665,12 +745,10 @@ export default createEvent({
                     }
                 }
                 case 'ticket_admin_rename': {
-                    try {
-                        await interaction.deferReply({ ephemeral: true });
-                    }
-                    catch (e) { }
+                    // Do not defer before showing the modal — calling showModal after reply/defer causes InteractionAlreadyReplied
+                    // Keep the interaction unreplied so showModal can be presented to the user.
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const member = interaction.member ?? (interaction.guild && interaction.guild.members.cache.get(interaction.user.id));
                     if (!isStaff(member, panel))
                         return safeReply(interaction, { content: 'Você não tem permissão para renomear. Apenas a equipe de suporte pode usar este botão.', ephemeral: true });
@@ -689,18 +767,19 @@ export default createEvent({
                     }
                     catch (e) { }
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const member = interaction.member ?? (interaction.guild && interaction.guild.members.cache.get(interaction.user.id));
                     if (!isStaff(member, panel))
                         return safeReply(interaction, { content: 'Você não tem permissão para fechar/ salvar este ticket. Apenas a equipe de suporte pode usar este botão.', ephemeral: true });
                     return saveTranscriptAndDelete(interaction);
                 }
                 case 'ticket_admin_sync': {
+                    try { console.log(`[tickets][btn] ticket_admin_sync by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
                     if (!interaction.guildId)
                         return;
-                    const embed = await buildPanelEmbed(interaction.guildId);
+                    const embed = await buildPanelEmbed(interaction.guildId, interaction?.client);
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const panelMsgId = panel.messageId;
                     const channelId = panel.channelId;
                     let updated = false;
@@ -724,25 +803,11 @@ export default createEvent({
                     }
                     return;
                 }
-                case 'ticket_panel_post': {
-                    if (!interaction.guildId)
-                        return;
-                    const embed = await buildPanelEmbed(interaction.guildId);
-                    const { userRow } = await buildPanelComponents(interaction.guildId);
-                    const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
-                    // Monta as menções de cargos: prioriza `mentionRoles`, depois `staffRoles`, depois admin/support
-                    // Envia mensagem do painel com embed + select público
-                    await safeReply(interaction, { content: 'Painel publicado abaixo.', ephemeral: true });
-                    const msg = await safeSend(interaction.channel, { embeds: [embed], components: [userRow] });
-                    if (msg) {
-                        await db.set(keys.panel, { ...panel, messageId: msg.id, channelId: msg.channelId });
-                    }
-                    return;
-                }
+                /* ticket_panel_post handled by responder to avoid duplicate execution */
                 case 'ticket_panel_config': {
+                    try { console.log(`[tickets][btn] ticket_panel_config by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const modal = new ModalBuilder()
                         .setCustomId('ticket_modal_config')
                         .setTitle('Editar Ticket');
@@ -804,9 +869,10 @@ export default createEvent({
                     return interaction.showModal(modal);
                 }
                 case 'ticket_panel_add': {
+                    try { console.log(`[tickets][btn] ticket_panel_add by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
                     // Limite máximo de 5 funções (apenas válidas)
                     const keys = getGuildKeys(interaction.guildId);
-                    const list = await db.get(keys.functions) || [];
+                    const list = await readFunctionsByGuild(interaction.guildId) || [];
                     const validList = list.filter(f => typeof f?.nome === 'string' && f.nome.trim().length > 0);
                     if (validList.length >= 5) {
                         return safeReply(interaction, { content: 'Limite máximo de 5 funções atingido.', ephemeral: true });
@@ -849,9 +915,10 @@ export default createEvent({
                     return interaction.showModal(modal);
                 }
                 case 'ticket_panel_edit': {
+                    try { console.log(`[tickets][btn] ticket_panel_edit by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
                     // Ephemeral select para escolher função a editar, conforme screenshots
                     const keys = getGuildKeys(interaction.guildId);
-                    const list = await db.get(keys.functions) || [];
+                    const list = await readFunctionsByGuild(interaction.guildId) || [];
                     const pick = new StringSelectMenuBuilder()
                         .setCustomId('ticket_panel_edit_pick')
                         .setPlaceholder('Selecione uma função para editar')
@@ -882,9 +949,10 @@ export default createEvent({
                     return safeReply(interaction, { content: 'Selecione uma função para editar.', components: [row], ephemeral: true });
                 }
                 case 'ticket_panel_remove': {
+                    try { console.log(`[tickets][btn] ticket_panel_remove by=${interaction.user?.id} guild=${interaction.guildId}`); } catch (e) { }
                     // Ephemeral select para remover função
                     const keys = getGuildKeys(interaction.guildId);
-                    const list = await db.get(keys.functions) || [];
+                    const list = await readFunctionsByGuild(interaction.guildId) || [];
                     const pick = new StringSelectMenuBuilder()
                         .setCustomId('ticket_panel_remove_pick')
                         .setPlaceholder('Clique aqui para selecionar')
@@ -921,7 +989,7 @@ export default createEvent({
             if (interaction.customId === 'ticket_panel_edit_pick') {
                 const nome = interaction.values[0].slice(3);
                 const keys = getGuildKeys(interaction.guildId);
-                const list = await db.get(keys.functions) || [];
+                const list = await readFunctionsByGuild(interaction.guildId) || [];
                 const item = list.find((f) => (typeof f?.nome === 'string' ? f.nome.toLowerCase() : '') === nome.toLowerCase());
                 if (!item) {
                     return safeReply(interaction, { content: 'Função não encontrada para edição.', ephemeral: true });
@@ -971,24 +1039,34 @@ export default createEvent({
             if (interaction.customId === 'ticket_panel_remove_pick') {
                 const nome = interaction.values[0].slice(3);
                 const keys = getGuildKeys(interaction.guildId);
-                const list = await db.get(keys.functions) || [];
+                const list = await readFunctionsByGuild(interaction.guildId) || [];
                 const next = list.filter((f) => (typeof f?.nome === 'string' ? f.nome.toLowerCase() : '') !== nome.toLowerCase());
-                await db.set(keys.functions, next);
-                return safeReply(interaction, { content: '✅ | Função removida com sucesso!', ephemeral: true });
+                try { console.log(`[tickets][db] removing function name=${nome} guild=${interaction.guildId}`); } catch (e) { }
+                await writeFunctionsByGuild(interaction.guildId, next);
+                await updatePublishedPanelIfExists(interaction.guildId, interaction);
+                // Do not modify the admin message UI — only acknowledge the action.
+                try {
+                    return safeReply(interaction, { content: '✅ | Função removida com sucesso!', ephemeral: true });
+                }
+                catch (e) {
+                    return safeReply(interaction, { content: '✅ | Função removida com sucesso!', ephemeral: true });
+                }
+                // note: we intentionally do not update the original admin message/embed/components here
             }
         }
         if (interaction.isModalSubmit()) {
             switch (interaction.customId) {
                 case 'ticket_modal_mentions': {
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const roles = [];
                     for (let i = 1; i <= 5; i++) {
                         const val = interaction.fields.getTextInputValue(`mention_role_${i}`);
                         if (val && val.trim().length > 0)
                             roles.push(val.trim());
                     }
-                    await db.set(keys.panel, { ...panel, mentionRoles: roles });
+                    await writePanelByGuild(interaction.guildId, { ...panel, mentionRoles: roles });
+                    await updatePublishedPanelIfExists(interaction.guildId, interaction);
                     return safeReply(interaction, { content: 'Menções de cargos configuradas!', ephemeral: true });
                 }
                 case 'ticket_modal_roles': {
@@ -1000,13 +1078,14 @@ export default createEvent({
                             roles.push(val.trim());
                     }
                     // Salva no painel: staffRoles (array) e mantém compatibilidade com adminRole/supportRole
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const next = { ...panel, staffRoles: roles };
                     if (roles[0])
                         next.adminRoleId = roles[0];
                     if (roles[1])
                         next.supportRoleId = roles[1];
-                    await db.set(keys.panel, next);
+                    await writePanelByGuild(interaction.guildId, next);
+                    await updatePublishedPanelIfExists(interaction.guildId, interaction);
                     return safeReply(interaction, { content: 'Cargos de staff configurados com sucesso!', ephemeral: true });
                 }
                 case 'ticket_modal_roles_quick': {
@@ -1017,13 +1096,14 @@ export default createEvent({
                         if (val && val.trim().length > 0)
                             roles.push(val.trim());
                     }
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const next = { ...panel, staffRoles: roles };
                     if (roles[0])
                         next.adminRoleId = roles[0];
                     if (roles[1])
                         next.supportRoleId = roles[1];
-                    await db.set(keys.panel, next);
+                    await writePanelByGuild(interaction.guildId, next);
+                    await updatePublishedPanelIfExists(interaction.guildId, interaction);
                     return safeReply(interaction, { content: 'Cargos rápidos configurados com sucesso!', ephemeral: true });
                 }
                 // ticket_modal_hours removido — não processamos horários
@@ -1036,7 +1116,7 @@ export default createEvent({
                 }
                 case 'ticket_modal_config': {
                     const keys = getGuildKeys(interaction.guildId);
-                    const panel = await db.get(keys.panel) || {};
+                    const panel = await readPanelByGuild(interaction.guildId) || {};
                     const titulo = interaction.fields.getTextInputValue('ticket_cfg_title');
                     const descricao = interaction.fields.getTextInputValue('ticket_cfg_desc');
                     let banner = interaction.fields.getTextInputValue('ticket_cfg_banner');
@@ -1060,12 +1140,13 @@ export default createEvent({
                     };
                     if (logsId)
                         await db.set(keys.logs, logsId);
-                    await db.set(keys.panel, next);
+                    await writePanelByGuild(interaction.guildId, next);
+                    await updatePublishedPanelIfExists(interaction.guildId, interaction);
                     return safeReply(interaction, { content: 'Embed definida.', ephemeral: true });
                 }
                 case 'ticket_modal_add': {
                     const keys = getGuildKeys(interaction.guildId);
-                    const list = await db.get(keys.functions) || [];
+                    const list = await readFunctionsByGuild(interaction.guildId) || [];
                     const nomeNovo = interaction.fields.getTextInputValue('ticket_add_label').trim();
                     if (list.some(f => typeof f?.nome === 'string' && f.nome.trim().toLowerCase() === nomeNovo.toLowerCase())) {
                         return safeReply(interaction, { content: 'Já existe uma função com esse nome!', ephemeral: true });
@@ -1079,6 +1160,7 @@ export default createEvent({
                             return safeReply(interaction, { content: 'Emoji inválido. Use um emoji Unicode, menção custom (<:name:id>) ou o ID.', ephemeral: true });
                         savedEmoji = norm;
                     }
+                    try { console.log(`[tickets][db] adding function name=${nomeNovo} emoji=${savedEmoji} guild=${interaction.guildId}`); } catch (e) { }
                     list.push({
                         nome: nomeNovo,
                         pre: interaction.fields.getTextInputValue('ticket_add_pre') || '',
@@ -1086,7 +1168,9 @@ export default createEvent({
                         banner: interaction.fields.getTextInputValue('ticket_add_banner') || '',
                         emoji: savedEmoji,
                     });
-                    await db.set(keys.functions, list);
+                    await writeFunctionsByGuild(interaction.guildId, list);
+                    await updatePublishedPanelIfExists(interaction.guildId, interaction);
+                    // Do not update the admin message UI; only acknowledge.
                     return safeReply(interaction, { content: 'Função adicionada.', ephemeral: true });
                 }
                 default: {
@@ -1094,7 +1178,7 @@ export default createEvent({
                     if (interaction.customId.startsWith('ticket_modal_edit:')) {
                         const nomeSel = interaction.customId.slice('ticket_modal_edit:'.length);
                         const keys = getGuildKeys(interaction.guildId);
-                        const list = await db.get(keys.functions) || [];
+                        const list = await readFunctionsByGuild(interaction.guildId) || [];
                         const item = list.find((f) => (typeof f?.nome === 'string' ? f.nome.toLowerCase() : '') === nomeSel.toLowerCase());
                         if (!item)
                             return safeReply(interaction, { content: 'Função não encontrada.', ephemeral: true });
@@ -1117,7 +1201,10 @@ export default createEvent({
                                 return safeReply(interaction, { content: 'Emoji inválido. Use um emoji Unicode, menção custom (<:name:id>) ou o ID.', ephemeral: true });
                             item.emoji = norm;
                         }
-                        await db.set(keys.functions, list);
+                        try { console.log(`[tickets][db] editing function sel=${nomeSel} newName=${item.nome} emoji=${item.emoji} guild=${interaction.guildId}`); } catch (e) { }
+                        await writeFunctionsByGuild(interaction.guildId, list);
+                        await updatePublishedPanelIfExists(interaction.guildId, interaction);
+                        // Do not update the admin message UI — only acknowledge the edit.
                         return safeReply(interaction, { content: '✅ | Função editada com sucesso!', ephemeral: true });
                     }
                 }

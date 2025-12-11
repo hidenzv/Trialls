@@ -2,19 +2,7 @@ import { createEvent } from '#base';
 import { qdb } from '#database';
 import { db as mongoDb, mongoEnabled } from '#database';
 async function purgeQuickDB(guildId) {
-    // Limpa dados do sistema de tickets
-    try {
-        await qdb.delete(`tickets_panel_${guildId}`);
-    }
-    catch { }
-    try {
-        await qdb.delete(`tickets_functions_${guildId}`);
-    }
-    catch { }
-    try {
-        await qdb.delete(`tickets_logs_${guildId}`);
-    }
-    catch { }
+    // Tickets now stored in Mongo; purge of guild document will remove ticket data.
     const prefixes = [
         'defense_',
         'logs_',

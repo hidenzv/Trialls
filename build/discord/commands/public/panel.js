@@ -1,6 +1,6 @@
 import { PermissionFlagsBits, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, ApplicationCommandType } from 'discord.js';
 import { createCommand } from '#base';
-import { qdb } from '#database';
+import { db as mongoDb, mongoEnabled } from '#database';
 export default createCommand({
     name: 'panel',
     description: 'Configurar e postar o painel de tickets',
@@ -12,8 +12,16 @@ export default createCommand({
             return;
         }
         const guildId = interaction.guildId;
-        const panel = (await qdb.get(`tickets_panel_${guildId}`));
-        const funcs = (await qdb.get(`tickets_functions_${guildId}`)) || [];
+        let panel = {};
+        let funcs = [];
+        try {
+            if (mongoEnabled && mongoDb && mongoDb.guilds) {
+                const g = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null) || {};
+                panel = g.ticketsPanel || {};
+                funcs = Array.isArray(g.ticketsFunctions) ? g.ticketsFunctions : [];
+            }
+        }
+        catch (e) { panel = {}; funcs = []; }
         const embed = new EmbedBuilder()
             .setTitle(panel?.titulo ?? 'Central de Atendimento | Tickets')
             .setDescription(panel?.descricao ?? 'Selecione uma opção para abrir atendimento.')
