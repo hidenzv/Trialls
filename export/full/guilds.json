@@ -1,0 +1,1177 @@
+[
+  {
+    "_id": "6939ec851a587b13b04f9d10",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {
+      "mensagens": "1305723395618639904",
+      "editado": "1305723395618639904",
+      "apagado": "1305723395618639904",
+      "entrada": "1305723395618639904",
+      "saida": "1305723395618639904",
+      "entrada_saida": "1305723395618639904",
+      "comandos": "1305723404992643172",
+      "tempocall": "1305723434189455431",
+      "alteracoes": "1445979215597146112",
+      "invites": "1410080683824513077"
+    },
+    "defense": {
+      "log": "1306869029428006933",
+      "minAge": "183",
+      "allowedUsers": [
+        "405083054512668672"
+      ],
+      "roleLimit": 3,
+      "channelLimit": 3,
+      "spamLimit": 7,
+      "punishmentDuration": "2m"
+    },
+    "ticketsCounter": 0,
+    "autorole": {
+      "role": "1304300900239544321",
+      "enabled": true
+    },
+    "tickets": {
+      "functions": [
+        {
+          "nome": "Suporte",
+          "pre": "Preciso de ajuda",
+          "desc": "Seja bem-vindo(a) ao Lurker, aguarde que em instantes você será atendido(a).",
+          "banner": "https://cdn.discordapp.com/attachments/1446313050155126794/1446359654522163212/image.png?ex=6933b2e5&is=69326165&hm=5193f6cf8c50f46f4358dc0408cb52ec87788677643b3fb880fe0ea70b9f515e&",
+          "emoji": "<:grayperson:1417332139762126908>"
+        },
+        {
+          "nome": "Ranking",
+          "pre": "Comprove seu raking",
+          "desc": "Olá! Para receber o seu cargo de Elo no Valorant, basta enviar uma print da sua conta com o seu Elo visível. Em seguida, faremos a verificação e entregaremos o cargo correspondente ao seu ranking.",
+          "banner": "https://cdn.discordapp.com/attachments/1446313050155126794/1446359654522163212/image.png?ex=6933b2e5&is=69326165&hm=5193f6cf8c50f46f4358dc0408cb52ec87788677643b3fb880fe0ea70b9f515e&",
+          "emoji": "<:rank_Radiant:1417327376932667482>"
+        }
+      ],
+      "logs": "1379947375359037561",
+      "panel": {
+        "titulo": "Lurker INC",
+        "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+        "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=6938b2d5&is=69376155&hm=5413d3629c0beedd377ae530015a4adffd64d1558d83c6a151ab53b39afee777&",
+        "cor": 16777215,
+        "messageId": "1447734071164670156",
+        "channelId": "1446352968822689802",
+        "staffRoles": [
+          "1304192254679847039",
+          "1398015052229120071"
+        ],
+        "adminRoleId": "1304192254679847039",
+        "supportRoleId": "1398015052229120071"
+      },
+      "counter": 8
+    },
+    "counters": {
+      "member_raw": "1305725867200086016",
+      "member_emoji_raw": "🤍",
+      "voice_raw": "1305725844609568828",
+      "voice_emoji_raw": "🤍"
+    },
+    "logs_modal": {
+      "mensagens": "1305723395618639904",
+      "comandos": "1305723404992643172",
+      "tempocall": "1305723434189455431",
+      "alteracoes": "1445979215597146112",
+      "invites": "1410080683824513077"
+    },
+    "ticketsPanel": {
+      "messageId": "1448477419999592492",
+      "channelId": "1379938367474634854",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    },
+    "ticketsFunctions": [
+      {
+        "nome": "Suporte",
+        "pre": "Preciso de suporte",
+        "desc": "Seja bem-vindo(a) ao Lurker, aguarde que em instantes você será atendido(a)!",
+        "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+        "emoji": "👥"
+      },
+      {
+        "nome": "Rank",
+        "pre": "Comprovar rank",
+        "desc": "Olá! Para receber o seu cargo de Elo no Valorant, basta enviar uma print da sua conta com o seu Elo visível. Em seguida, faremos a verificação e entregaremos o cargo correspondente ao seu ranking!",
+        "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+        "emoji": "<:rank_Radiant:1417327376932667482>"
+      }
+    ]
+  },
+  {
+    "_id": "6939ec851a587b13b04f9d13",
+    "id": "1366535466744025210",
+    "__v": 0,
+    "channels": {
+      "mensagens": "1445997840890331176",
+      "editado": "1445997840890331176",
+      "apagado": "1445997840890331176",
+      "entrada": "1445997840890331176",
+      "saida": "1445997840890331176",
+      "entrada_saida": "1445997840890331176",
+      "comandos": "1366913799239766066",
+      "tempocall": "1366913765031022744",
+      "alteracoes": "1366913850586431591",
+      "invites": "1379429684449775716"
+    },
+    "defense": {
+      "log": "1366913776913481739"
+    },
+    "ticketsCounter": 0,
+    "autorole": {
+      "role": "1367544076513181747",
+      "enabled": true
+    },
+    "counters": {
+      "member_raw": "1366915143732301935",
+      "voice_raw": "1366915160715034704",
+      "member_emoji_raw": "🖤",
+      "voice_emoji_raw": "🖤"
+    }
+  },
+  {
+    "_id": "6939ec851a587b13b04f9d1d",
+    "id": "964221947510685797",
+    "__v": 0,
+    "channels": {
+      "mensagens": "1446243386854998078",
+      "editado": "1446243386854998078",
+      "apagado": "1446243386854998078",
+      "entrada": "1446243386854998078",
+      "saida": "1446243386854998078",
+      "entrada_saida": "1446243386854998078",
+      "comandos": "1446243386854998078"
+    },
+    "defense": {},
+    "ticketsCounter": 0,
+    "autorole": {
+      "role": "964335752462864415",
+      "enabled": true
+    }
+  },
+  {
+    "_id": "6939ec851a587b13b04f9d31",
+    "id": "380494597106696193",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "tickets": {
+      "functions": [
+        {
+          "nome": "Suporte",
+          "pre": "Preciso de suporte",
+          "desc": "bla bla bla",
+          "banner": "",
+          "emoji": "<:ban:726891198412750972>"
+        }
+      ],
+      "panel": {
+        "messageId": "1446628748773429434",
+        "channelId": "432315136834011146",
+        "titulo": "-----",
+        "descricao": "-----",
+        "banner": "https://i.imgur.com/0T6VqGe.png",
+        "cor": 5793266,
+        "staffRoles": [
+          "429657489055678486"
+        ],
+        "adminRoleId": "429657489055678486"
+      },
+      "counter": 2,
+      "logs": "430832790771335178"
+    }
+  },
+  {
+    "_id": "6939ec851a587b13b04f9d3c",
+    "id": "modal_1304192254646288405",
+    "__v": 0,
+    "channels": {
+      "mensagens": "1305723395618639904",
+      "comandos": "1305723404992643172",
+      "tempocall": "1305723434189455431",
+      "alteracoes": "1445979215597146112",
+      "invites": "1410080683824513077"
+    },
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "6939ec861a587b13b04f9d43",
+    "id": "1109235533005209651",
+    "__v": 0,
+    "channels": {
+      "comandos": "1306022598001557527"
+    },
+    "defense": {
+      "log": "1446313050155126794",
+      "minAge": "100"
+    },
+    "ticketsCounter": 0,
+    "logs_modal": {
+      "comandos": "1306022598001557527"
+    }
+  },
+  {
+    "_id": "6939ec861a587b13b04f9d49",
+    "id": "modal_1109235533005209651",
+    "__v": 0,
+    "channels": {
+      "comandos": "1306022598001557527"
+    },
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "6939ec861a587b13b04f9d5e",
+    "id": "modal_1447403371303669845",
+    "__v": 0,
+    "channels": {
+      "mensagens": "1447405703479169024",
+      "comandos": "1447405893783130112",
+      "tempocall": "1447405791035527250",
+      "alteracoes": "1447405822878421002",
+      "invites": "1447405841618571356"
+    },
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "6939ec861a587b13b04f9d5f",
+    "id": "1447403371303669845",
+    "__v": 0,
+    "channels": {
+      "mensagens": "1447405703479169024",
+      "editado": "1447405703479169024",
+      "apagado": "1447405703479169024",
+      "entrada": "1447405703479169024",
+      "saida": "1447405703479169024",
+      "entrada_saida": "1447405703479169024",
+      "comandos": "1447405893783130112",
+      "tempocall": "1447405791035527250",
+      "alteracoes": "1447405822878421002",
+      "invites": "1447405841618571356"
+    },
+    "defense": {
+      "log": "1447406074108968980",
+      "minAge": "183",
+      "allowedUsers": [
+        "816064334219706399"
+      ]
+    },
+    "ticketsCounter": 0,
+    "tickets": {
+      "functions": [
+        {
+          "nome": "Suporte",
+          "pre": "Preciso de ajuda",
+          "desc": "Olá! Caso queira reportar problemas, situações, abusos ou enviar dicas relacionadas ao Trialls, deixe sua mensagem abaixo. Um membro da equipe de Suporte irá atendê-lo em breve.",
+          "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447407762282905772/image.png?ex=69378306&is=69363186&hm=a10cde1d0349ef08d00b1090c50b13ad2c56f767adee3a21c3f805de6d251e96&",
+          "emoji": "🛡️"
+        },
+        {
+          "nome": "Dúvida",
+          "pre": "Tirar dúvida",
+          "desc": "Olá! Se você tiver qualquer dúvida sobre funcionalidades, comandos ou configurações, basta enviá-la no chat abaixo. Aguarde um instante e nossa equipe fará o atendimento.",
+          "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447407762282905772/image.png?ex=69378306&is=69363186&hm=a10cde1d0349ef08d00b1090c50b13ad2c56f767adee3a21c3f805de6d251e96&",
+          "emoji": "❔"
+        },
+        {
+          "nome": "Sugestões",
+          "pre": "Dar sugestões",
+          "desc": "Olá! Gostaria de nos ajudar com sugestões de comandos, atualizações, novas interfaces ou qualquer outra melhoria? Deixe sua mensagem abaixo e em breve um membro da equipe de Suporte irá lhe atender.",
+          "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447407762282905772/image.png?ex=69378306&is=69363186&hm=a10cde1d0349ef08d00b1090c50b13ad2c56f767adee3a21c3f805de6d251e96&",
+          "emoji": "💡"
+        }
+      ],
+      "logs": "1447407869107372246",
+      "panel": {
+        "titulo": "Entrar em contato",
+        "descricao": "Precisando de ajuda? escolha uma das opções abaixo:",
+        "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447777560090902698/image.png?ex=6938db6c&is=693789ec&hm=3a406329f787cbf6a736945a8680995df089fee57e535dd3c9769121d1ca15b3&",
+        "cor": 16711680,
+        "messageId": "1447410296569467033",
+        "channelId": "1447405147243282614",
+        "staffRoles": [
+          "1447406820371988510",
+          "1447406880153403495"
+        ],
+        "adminRoleId": "1447406820371988510",
+        "supportRoleId": "1447406880153403495"
+      },
+      "counter": 6
+    },
+    "autorole": {
+      "role": "1447404760381788263",
+      "enabled": true
+    },
+    "logs_modal": {
+      "mensagens": "1447405703479169024",
+      "comandos": "1447405893783130112",
+      "tempocall": "1447405791035527250",
+      "alteracoes": "1447405822878421002",
+      "invites": "1447405841618571356"
+    },
+    "ticketsPanel": {
+      "titulo": "Entrar em contato",
+      "descricao": "Precisando de ajuda? escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447777560090902698/image.png?ex=6938db6c&is=693789ec&hm=3a406329f787cbf6a736945a8680995df089fee57e535dd3c9769121d1ca15b3&",
+      "cor": 16711680,
+      "messageId": "1447410296569467033",
+      "channelId": "1447405147243282614",
+      "staffRoles": [
+        "1447406820371988510",
+        "1447406880153403495"
+      ],
+      "adminRoleId": "1447406820371988510",
+      "supportRoleId": "1447406880153403495"
+    },
+    "ticketsFunctions": [
+      {
+        "nome": "Dúvidas",
+        "pre": "Tirar duvidas",
+        "desc": "Olá! Se você tiver qualquer dúvida sobre funcionalidades, comandos ou configurações, basta enviá-la no chat abaixo. Aguarde um instante e nossa equipe fará o atendimento.",
+        "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447777560090902698/image.png?ex=693ad5ac&is=6939842c&hm=b79372e2a697e817dcf5bce35b4c458fa658d47677d81e8054427dbefafc7133&",
+        "emoji": "📞"
+      },
+      {
+        "nome": "Sugestões",
+        "pre": "Dar sugestões",
+        "desc": "Olá! Gostaria de nos ajudar com sugestões de comandos, atualizações, novas interfaces ou qualquer outra melhoria? Deixe sua mensagem abaixo e em breve um membro da equipe de Suporte irá lhe atender.",
+        "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447777560090902698/image.png?ex=693ad5ac&is=6939842c&hm=b79372e2a697e817dcf5bce35b4c458fa658d47677d81e8054427dbefafc7133&",
+        "emoji": "💡"
+      },
+      {
+        "nome": "Suporte",
+        "pre": "Preciso de suporte",
+        "desc": "Olá, para reportar problema, situações, dicas, ou abusos co-relacionados a o **Trialls**, deixe abaixo e logo um **Suporte** irá lhe atender. esse também",
+        "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447777560090902698/image.png?ex=693ad5ac&is=6939842c&hm=b79372e2a697e817dcf5bce35b4c458fa658d47677d81e8054427dbefafc7133&",
+        "emoji": "🛡️"
+      }
+    ]
+  },
+  {
+    "_id": "6939f5431a587b13b04f9ed7",
+    "id": "405083054512668672",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "6939fb921a587b13b04f9eeb",
+    "id": "1448449338375274576",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "693a00341a587b13b04f9f01",
+    "id": "1101574638754074634",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "693a034f1a587b13b04f9f0b",
+    "id": "1427839339403939902",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "693a09e11a587b13b04f9f28",
+    "id": "729115108378411129",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "693a0a4f1a587b13b04f9f2d",
+    "id": "334790943402098688",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "693a0e561a587b13b04f9f3c",
+    "id": "1448469491460608171",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0
+  },
+  {
+    "_id": "693a15cf1a587b13b04f9f54",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448477517852971038",
+      "channelId": "1379938367474634854"
+    }
+  },
+  {
+    "_id": "693a17711a587b13b04f9f58",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448479271608647712",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16711680,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a178c1a587b13b04f9f59",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448479383596699839",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 65280,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a19721a587b13b04f9f5f",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448481423253180637",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 65280,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a19861a587b13b04f9f60",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448481504861622416",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 11,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a19c51a587b13b04f9f61",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448481769350369416",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a1ccf1a587b13b04f9f67",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448485035614404792",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a1ea81a587b13b04f9f6a",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448487016219148410",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a1fb11a587b13b04f9f6d",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448488129203015794",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a1ff61a587b13b04f9f6f",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448488419666952192",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a20391a587b13b04f9f70",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448488700085538928",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a214f1a587b13b04f9f73",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448489864969584732",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a23211a587b13b04f9f76",
+    "id": "1304192254646288405",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "messageId": "1448491820806963223",
+      "channelId": "1446352968822689802",
+      "staffRoles": [
+        "1304192254679847039",
+        "1398015052229120071"
+      ],
+      "adminRoleId": "1304192254679847039",
+      "titulo": "Lurker INC",
+      "descricao": "Seja bem-vindo(a) ao Lurker! Está precisando de ajuda? Escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447733977476501534/image.png?ex=693b55d5&is=693a0455&hm=0be10e31ee8a281f61920a0b8ca5296e3c1373d52c73f35a06699ae52b18bba9&",
+      "cor": 16777215,
+      "supportRoleId": "1398015052229120071"
+    }
+  },
+  {
+    "_id": "693a24871a587b13b04f9f79",
+    "id": "1447403371303669845",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": {
+      "titulo": "Entrar em contato",
+      "descricao": "Precisando de ajuda? escolha uma das opções abaixo:",
+      "banner": "https://cdn.discordapp.com/attachments/1109299610582798416/1447777560090902698/image.png?ex=6938db6c&is=693789ec&hm=3a406329f787cbf6a736945a8680995df089fee57e535dd3c9769121d1ca15b3&",
+      "cor": 16711680,
+      "messageId": "1448493320484421634",
+      "channelId": "1447405147243282614",
+      "staffRoles": [
+        "1447406820371988510",
+        "1447406880153403495"
+      ],
+      "adminRoleId": "1447406820371988510",
+      "supportRoleId": "1447406880153403495"
+    }
+  },
+  {
+    "_id": "693a25081a587b13b04f9f7c",
+    "id": "1112875295079415961",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a27b51a587b13b04f9f84",
+    "id": "1126471448672866334",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a27fd1a587b13b04f9f8b",
+    "id": "789435414788177941",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a29211a587b13b04f9f8f",
+    "id": "783861506566914108",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a34db1a587b13b04f9fc6",
+    "id": "1361610136275386490",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a38f51a587b13b04f9fd2",
+    "id": "1200240500142243870",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a47731a587b13b04fa007",
+    "id": "1430178161630515200",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a4ed01a587b13b04fa024",
+    "id": "363019447700553728",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a51cd1a587b13b04fa033",
+    "id": "785874067029884968",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a5d9e1a587b13b04fa05f",
+    "id": "1232058632774881280",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a6c261a587b13b04fa095",
+    "id": "650128607502401538",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a8d411a587b13b04fa2a1",
+    "id": "461684882406506498",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693a92c81a587b13b04fa2b4",
+    "id": "853341307900002324",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693aa2821a587b13b04fa2ea",
+    "id": "1223013457377493073",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693aa57f1a587b13b04fa2f7",
+    "id": "853623319458742293",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693aad6d1a587b13b04fa312",
+    "id": "303285447180943365",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693ab1af1a587b13b04fa323",
+    "id": "336360401061150730",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693ac0af1a587b13b04fa3ca",
+    "id": "882711189598138409",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693ad4781a587b13b04fa791",
+    "id": "207297587647217665",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693ae2601a587b13b04fabc4",
+    "id": "398484594950668289",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693ae9c71a587b13b04fad00",
+    "id": "1214679284145201172",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693aec421a587b13b04fad73",
+    "id": "716443943868301372",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693af0f21a587b13b04fae3e",
+    "id": "1362918377768620062",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693af1791a587b13b04fae52",
+    "id": "936545483378290708",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693af4a81a587b13b04faede",
+    "id": "1285787186100441152",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693af52a1a587b13b04faef7",
+    "id": "919932792970817607",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693af7c31a587b13b04faf70",
+    "id": "1436482353961636022",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693b01731a587b13b04fb13d",
+    "id": "714554752490274877",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693b066e1a587b13b04fb1d7",
+    "id": "1321504726180696186",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693b06ff1a587b13b04fb1ea",
+    "id": "1112444340900479097",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693b0a8d1a587b13b04fb285",
+    "id": "1101357824786829352",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693b0c5e1a587b13b04fb2d6",
+    "id": "544768848688054282",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693b10feabacc929f4630548",
+    "id": "1366818257583079517",
+    "ticketsCounter": 0,
+    "ticketsPanel": null,
+    "ticketsFunctions": [],
+    "ticketsPostClaim": null,
+    "ticketsLogsChannel": null,
+    "__v": 0
+  },
+  {
+    "_id": "693b10ff1a587b13b04fb39c",
+    "id": "1207330031550988299",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693b1d3a1a587b13b04fb5b0",
+    "id": "674369846540107777",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  },
+  {
+    "_id": "693b395a1a587b13b04fbaf7",
+    "id": "476902195594526721",
+    "__v": 0,
+    "channels": {},
+    "defense": {},
+    "ticketsCounter": 0,
+    "ticketsFunctions": [],
+    "ticketsLogsChannel": null,
+    "ticketsPanel": null,
+    "ticketsPostClaim": null
+  }
+]
+

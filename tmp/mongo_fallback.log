@@ -6,3 +6,4 @@
 {"ts":"2025-12-11T02:48:25.008Z","reason":"no-mongo-get","details":{"key":"tickets_879078818190211300.ticketsCounter"}}
 {"ts":"2025-12-11T02:58:46.782Z","reason":"no-mongo-delete","details":{"key":"tickets_test_guild_12345.ticketsCounter"}}
 {"ts":"2025-12-11T03:05:04.752Z","reason":"no-mongo-get","details":{"key":"tickets_420957284856300400.ticketsCounter"}}
+{"ts":"2025-12-11T21:26:12.695Z","reason":"no-mongo-get","details":{"key":"logs_380494597106696193"}}
