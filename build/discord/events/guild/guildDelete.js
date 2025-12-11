@@ -1,6 +1,7 @@
 import { createEvent } from '#base';
 import { qdb } from '#database';
 import { db as mongoDb, mongoEnabled } from '#database';
+import { flushOnce, clearByGuildId } from '../../../database/aggregator.js';
 async function purgeQuickDB(guildId) {
     // Tickets now stored in Mongo; purge of guild document will remove ticket data.
     const prefixes = [
@@ -74,6 +75,23 @@ export default createEvent({
     event: 'guildDelete',
     async run(guild) {
         const id = guild.id;
-        await Promise.all([purgeQuickDB(id), purgeMongo(id)]);
+        try {
+            // Persist any pending aggregated deltas first to avoid data loss.
+            await flushOnce();
+        }
+        catch { }
+
+        // Attempt purge; if a purge succeeds but there were concurrent increments
+        // in memory those could be flushed later — clear pending entries for this guild
+        // to avoid re-creating data after deletion.
+        try {
+            await Promise.all([purgeQuickDB(id), purgeMongo(id)]);
+        }
+        catch { }
+
+        try {
+            clearByGuildId(id);
+        }
+        catch { }
     }
 });

@@ -26,6 +26,32 @@ export function bumpObj(key, subKey, delta = 1) {
     m.set(subKey, cur + Number(delta || 1));
 }
 
+// Remove any pending aggregated entries that reference the given guildId.
+// This prevents the aggregator from flushing values that would re-create a guild's data
+// after we've already purged it from the DB.
+export function clearByGuildId(guildId) {
+    if (!guildId) return;
+    const gid = String(guildId);
+    // Numeric keys
+    for (const key of Array.from(NUMERIC.keys())) {
+        if (key.includes(gid)) NUMERIC.delete(key);
+    }
+    // Object/map keys
+    for (const key of Array.from(OBJECTS.keys())) {
+        if (key.includes(gid)) OBJECTS.delete(key);
+        else {
+            // also remove sub-keys that include the gid (defensive)
+            const m = OBJECTS.get(key);
+            if (!m) continue;
+            for (const subKey of Array.from(m.keys())) {
+                if (String(subKey).includes(gid)) m.delete(subKey);
+            }
+            // if map is empty, remove it entirely
+            if (m.size === 0) OBJECTS.delete(key);
+        }
+    }
+}
+
 async function flushNumeric(entries) {
     for (const [key, delta] of entries) {
         try {
