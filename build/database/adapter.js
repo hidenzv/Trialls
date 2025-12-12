@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
 import fs from 'fs';
 import path from 'path';
+import { logger } from '../shared/logger.js';
 
 // fallback alerting: write a rate-limited warning to console and append to tmp file
 const FALLBACK_LOG = path.resolve(process.cwd(), 'tmp', 'mongo_fallback.log');
+const FALLBACK_STORE = path.resolve(process.cwd(), 'tmp', 'mongo_fallback_store.json');
 let _lastFallbackAt = 0;
 function alertFallback(reason, details) {
     try {
@@ -27,7 +29,7 @@ function alertFallback(reason, details) {
         catch (e) {
             // ignore file errors
         }
-        console.warn('[mongo-fallback]', record.ts, record.reason, record.details ? JSON.stringify(record.details) : '');
+        logger.warn('[mongo-fallback]', record.ts, record.reason, record.details ? JSON.stringify(record.details) : '');
         if (typeof process !== 'undefined' && typeof process.emit === 'function') {
             try { process.emit('mongoFallback', record); }
             catch (e) { }
@@ -68,16 +70,79 @@ function safeSet(obj, path, value) {
 
 // in-memory fallback store used when Mongo is not available or an operation fails
 const memoryStore = new Map();
+// try to hydrate memoryStore from disk (durable fallback). If the file
+// does not exist, create an empty store file so subsequent writes succeed
+// even when running under environments like OneDrive where directories
+// may be missing or permissioned differently.
+try {
+    const dir = path.dirname(FALLBACK_STORE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(FALLBACK_STORE)) {
+        try { fs.writeFileSync(FALLBACK_STORE, '{}', { encoding: 'utf8' }); } catch (e) { logger.warn('[mongo-fallback] could not create fallback store file', e && e.message ? e.message : String(e)); }
+    }
+    const raw = fs.readFileSync(FALLBACK_STORE, { encoding: 'utf8' });
+    try {
+        const obj = JSON.parse(raw || '{}');
+        if (obj && typeof obj === 'object') {
+            for (const k of Object.keys(obj)) {
+                memoryStore.set(k, obj[k]);
+            }
+        }
+    }
+    catch (e) {
+        // ignore parse errors but log for visibility
+        logger.warn('[mongo-fallback] failed to parse fallback store', e && e.message ? e.message : String(e));
+    }
+}
+catch (e) {
+    // ignore file system errors but surface a warning
+    try { logger.warn('[mongo-fallback] fs bootstrap failed', e && e.message ? e.message : String(e)); } catch (e2) { }
+}
 async function memGet(key) {
     if (!memoryStore.has(key)) return null;
     return memoryStore.get(key);
 }
 async function memSet(key, value) {
     memoryStore.set(key, value);
+    // persist to disk (best-effort)
+    try {
+        const obj = {};
+        for (const [k, v] of memoryStore.entries()) obj[k] = v;
+        const dir = path.dirname(FALLBACK_STORE);
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+        // safe stringify with replacer to avoid non-serializable values
+        const safeStringify = (o) => JSON.stringify(o, (k, v) => {
+            if (typeof v === 'bigint') return v.toString();
+            if (typeof v === 'function') return v.toString();
+            return v;
+        });
+        // atomic write: write to temp file then rename
+        const tmpFile = FALLBACK_STORE + '.tmp';
+        fs.writeFileSync(tmpFile, safeStringify(obj), { encoding: 'utf8' });
+        try { fs.renameSync(tmpFile, FALLBACK_STORE); } catch (e) { fs.writeFileSync(FALLBACK_STORE, safeStringify(obj), { encoding: 'utf8' }); }
+    }
+    catch (e) {
+        try { logger.warn('[mongo-fallback] failed to persist store', e && e.message ? e.message : String(e)); } catch (e2) { }
+    }
     return value;
 }
 async function memDelete(key) {
     memoryStore.delete(key);
+    try {
+        const obj = {};
+        for (const [k, v] of memoryStore.entries()) obj[k] = v;
+        const safeStringify = (o) => JSON.stringify(o, (k, v) => {
+            if (typeof v === 'bigint') return v.toString();
+            if (typeof v === 'function') return v.toString();
+            return v;
+        });
+        const tmpFile = FALLBACK_STORE + '.tmp';
+        fs.writeFileSync(tmpFile, safeStringify(obj), { encoding: 'utf8' });
+        try { fs.renameSync(tmpFile, FALLBACK_STORE); } catch (e) { fs.writeFileSync(FALLBACK_STORE, safeStringify(obj), { encoding: 'utf8' }); }
+    }
+    catch (e) {
+        try { logger.warn('[mongo-fallback] failed to persist store on delete', e && e.message ? e.message : String(e)); } catch (e2) { }
+    }
     return true;
 }
 async function memAll() {
