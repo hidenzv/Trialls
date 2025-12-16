@@ -87,7 +87,14 @@ async function getThreadOpener(thread) {
                 return doc.opener;
             return null;
         }
-        return null;
+        // fallback to quickdb
+        try {
+            const opener = await db.get(`tickets_opener_${thread.id}`);
+            return opener || null;
+        }
+        catch (e) {
+            return null;
+        }
     }
     catch (e) {
         return null;
@@ -361,14 +368,24 @@ async function openThreadAndControls(interaction, selectedValue) {
     }
     // Incrementar contador de tickets por guild e incluir no nome da thread
     let counter = 1;
-    // Counter is Mongo-primary now
+    // Counter: prefer Mongo; fallback to QuickDB when Mongo not available
     try {
         if (mongoEnabled && mongoDb?.guilds) {
             const res = await mongoDb.guilds.findOneAndUpdate({ id: interaction.guildId }, { $setOnInsert: { ticketsCounter: 0 }, $inc: { ticketsCounter: 1 } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
             counter = res && (res.ticketsCounter != null) ? Number(res.ticketsCounter) : 1;
         }
         else {
-            counter = 1;
+            // QuickDB fallback: increment a simple counter key
+            try {
+                const key = `tickets_counter_${interaction.guildId}`;
+                const prev = Number(await db.get(key)) || 0;
+                const next = prev + 1;
+                await db.set(key, next).catch(() => null);
+                counter = next;
+            }
+            catch (e) {
+                counter = 1;
+            }
         }
     }
     catch (e) {
@@ -408,6 +425,9 @@ async function openThreadAndControls(interaction, selectedValue) {
         if (mongoEnabled && mongoDb && mongoDb.ticketsOpeners) {
             await mongoDb.ticketsOpeners.updateOne({ _id: thread.id }, { $set: { guildId: interaction.guildId, opener: interaction.user.id } }, { upsert: true }).catch(() => null);
         }
+        else {
+            try { await db.set(`tickets_opener_${thread.id}`, interaction.user.id).catch(() => null); } catch (e) { }
+        }
     }
     catch (e) { }
     // Salva o número do ticket associado a esta thread
@@ -415,6 +435,11 @@ async function openThreadAndControls(interaction, selectedValue) {
         if (mongoEnabled && mongoDb && mongoDb.ticketsNumbers) {
             await mongoDb.ticketsNumbers.updateOne({ _id: thread.id }, { $set: { guildId: interaction.guildId, number: counter } }, { upsert: true }).catch(() => null);
         }
+    }
+    catch (e) { }
+    // QuickDB fallback: persistir mapping id->number
+    try {
+        await db.set(`tickets_number_${thread.id}`, counter).catch(() => null);
     }
     catch (e) { }
     const adminRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_admin_notify').setLabel('Notificar').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket_admin_rename').setLabel('Renomear').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_admin_delete_save').setLabel('Deletar e Salvar').setStyle(ButtonStyle.Danger));
@@ -523,6 +548,14 @@ async function saveTranscriptAndDelete(interaction) {
         }
     }
     catch (e) { ticketNumber = null; }
+    // fallback to quickdb mapping if mongo not available
+    if (!ticketNumber) {
+        try {
+            const n = await db.get(`tickets_number_${thread.id}`);
+            if (n) ticketNumber = Number(n);
+        }
+        catch (e) { }
+    }
     const participants = Array.from(new Set(sortedMessages.map((m) => m.author ? (m.author.tag || m.author.id) : 'Desconhecido')));
     const lines = sortedMessages.map((m) => `[${new Date(m.createdTimestamp).toLocaleString()}] ${m.author ? (m.author.tag || m.author.id) : 'Desconhecido'}: ${m.content}`);
     const transcript = lines.join('\n');
@@ -591,7 +624,13 @@ async function saveTranscriptAndDelete(interaction) {
         }
     }
     catch (e) { }
-    await thread.setArchived(true);
+    // try to delete the thread; if deletion fails, archive as fallback
+    try {
+        await thread.delete().catch(() => null);
+    }
+    catch (e) {
+        try { await thread.setArchived(true).catch(() => null); } catch (_) { }
+    }
     // remover chaves associadas
     try {
         if (mongoEnabled && mongoDb && mongoDb.ticketsOpeners) {
@@ -600,8 +639,20 @@ async function saveTranscriptAndDelete(interaction) {
     }
     catch (e) { }
     try {
+        if (!(mongoEnabled && mongoDb && mongoDb.ticketsOpeners)) {
+            try { await db.delete(`tickets_opener_${thread.id}`); } catch (e) { }
+        }
+    }
+    catch (e) { }
+    try {
         if (mongoEnabled && mongoDb && mongoDb.ticketsNumbers) {
             await mongoDb.ticketsNumbers.deleteOne({ _id: thread.id }).catch(() => null);
+        }
+    }
+    catch (e) { }
+    try {
+        if (!(mongoEnabled && mongoDb && mongoDb.ticketsNumbers)) {
+            try { await db.delete(`tickets_number_${thread.id}`); } catch (e) { }
         }
     }
     catch (e) { }
