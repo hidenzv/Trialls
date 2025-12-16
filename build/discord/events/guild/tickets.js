@@ -393,12 +393,12 @@ async function openThreadAndControls(interaction, selectedValue) {
             ticketNumber = code;
             await mongoDb.ticketsNumbers.updateOne({ _id: `pending:${interaction.guildId}:${Date.now()}:${Math.random()}` }, { $set: { guildId: interaction.guildId, number: ticketNumber } }, { upsert: true }).catch(() => null);
             // Note: we'll associate the code to the thread.id after thread is created (db mapping below)
-            console.log(`[tickets] generated mongo ticket code for guild=${interaction.guildId} -> ${ticketNumber}`);
+            //console.log(`[tickets] generated mongo ticket code for guild=${interaction.guildId} -> ${ticketNumber}`);
         }
         else {
             // fallback: generate code and store in qdb mapping after thread created
             ticketNumber = makeTicketCode();
-            console.log(`[tickets] generated fallback ticket code for guild=${interaction.guildId} -> ${ticketNumber}`);
+            //console.log(`[tickets] generated fallback ticket code for guild=${interaction.guildId} -> ${ticketNumber}`);
         }
     }
     catch (e) {
@@ -447,7 +447,7 @@ async function openThreadAndControls(interaction, selectedValue) {
         if (ticketNumber !== null) {
             const mapKey = `tickets_number:${thread.id}`;
             await db.set(mapKey, ticketNumber).catch(() => null);
-            console.log(`[tickets] saved mapping ${mapKey} -> ${ticketNumber}`);
+            //console.log(`[tickets] saved mapping ${mapKey} -> ${ticketNumber}`);
             // write legacy key as well for compatibility (legacy kept as underscore)
             try { await db.set(`ticket_number_${thread.id}`, ticketNumber).catch(() => null); } catch (e) { }
         }
@@ -591,20 +591,20 @@ async function saveTranscriptAndDelete(interaction) {
         catch (e) { }
     }
     // debug: log DB keys/values for this thread
-    try {
+    /*try {
         const counterKey = `tickets_counter_${interaction.guildId}`;
         const ck = await db.get(counterKey).catch(() => null);
         const tn = await db.get(`tickets_number_${thread.id}`).catch(() => null);
         const tn2 = await db.get(`ticket_number_${thread.id}`).catch(() => null);
         console.log(`[tickets] closing thread=${thread.id} guild=${interaction.guildId} counter=${ck} tickets_number=${tn} ticket_number=${tn2} resolved=${ticketNumber}`);
     }
-    catch (e) { }
+    catch (e) { }*/
     const participants = Array.from(new Set(sortedMessages.map((m) => m.author ? (m.author.tag || m.author.id) : 'Desconhecido')));
     const lines = sortedMessages.map((m) => `[${new Date(m.createdTimestamp).toLocaleString()}] ${m.author ? (m.author.tag || m.author.id) : 'Desconhecido'}: ${m.content}`);
     const transcript = lines.join('\n');
     // Embed com informações do ticket
     const infoEmbed = new EmbedBuilder()
-        .setTitle('Ticket Fechado')
+         .setAuthor({ name: 'Ticket Fechado', iconURL: 'https://cdn.discordapp.com/attachments/906309673131585639/1056405174429700096/912742552539656214.webp' })
         .setColor(0x5865F2)
         .addFields(
     // incluir número do ticket se houver
