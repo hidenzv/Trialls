@@ -524,15 +524,15 @@ async function openThreadAndControls(interaction, selectedValue) {
     // Envia mensagem pequena de saudação/instrução dentro da thread
     try {
         const panelData = await readPanelByGuild(interaction.guildId) || {};
-        const codeLine = ticketNumber ? `\n\n**ID do seu ticket:** ${ticketNumber}` : '';
+        const codeLine = ticketNumber ? `\n\nO ID do seu ticket é **${ticketNumber}**. Guarde este código para futuras referências.` : '';
         const smallEmbed = new EmbedBuilder()
-            .setDescription(`Olá, <@${interaction.user.id}>. Em que podemos ajudar?${codeLine}`)
+            .setDescription(`Olá, <@${interaction.user.id}>.${codeLine}`)
             .setColor(resolveColor(panelData.cor))
             .setFooter({ text: 'Por favor, aguarde enquanto um membro da nossa equipe venha lhe atender.' });
         await safeSend(thread, { embeds: [smallEmbed] });
         // also send a short plain message to emphasize the ticket code for user visibility
         try {
-            if (ticketNumber) await safeSend(thread, { content: `Aqui está o ID do seu ticket: **${ticketNumber}**` });
+            if (ticketNumber) await safeSend(thread)
         }
         catch (e) { }
     }
