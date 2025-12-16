@@ -1,5 +1,5 @@
 import { createResponder, ResponderType } from '#base';
-import { db as mongoDb, mongoEnabled } from '../../database/index.js';
+import { db as mongoDb, mongoEnabled, qdb } from '../../database/index.js';
 import { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 
 export {};
@@ -162,146 +162,23 @@ createResponder({
     } catch (e) { /* ignore read errors */ }
 
     // Attempt to post the panel publicly in the channel where the button was pressed
-    // Use an atomic claim in Mongo (ticketsPostClaim) that only allows the claimer to publish.
-    let claimAcquired = false;
-    let claimId = null;
-
-    // helper: try to acquire claim atomically and handle different driver return shapes
-    async function tryAcquireClaim(guildId, ownerId, attemptExpires) {
-      if (!mongoEnabled || !mongoDb || !mongoDb.guilds) return null;
-      const now = Date.now();
-      const filter = {
-        id: guildId,
-        $and: [
-          { $or: [{ 'ticketsPanel.messageId': { $exists: false } }, { 'ticketsPanel.messageId': null }] },
-          { $or: [{ 'ticketsPostClaim.expires': { $lt: now } }, { ticketsPostClaim: { $exists: false } }] }
-        ]
-      };
-      const set = { ticketsPostClaim: { owner: ownerId || null, id: attemptExpires.id, expires: attemptExpires.expires } };
-      try {
-        const res = await mongoDb.guilds.findOneAndUpdate(filter, { $set: set }, { upsert: true, returnDocument: 'after' }).catch(() => { return null; });
-        // driver may return { value: doc } or doc directly — normalize
-        const doc = res ? (res.value ? res.value : res) : null;
-        if (doc && doc.ticketsPostClaim && doc.ticketsPostClaim.id === attemptExpires.id) {
-          return doc;
-        }
-        // not acquired
-        return doc || null;
-      }
-      catch (e) {
-        return null;
-      }
-    }
-
+    // Simplified: no claim/polling. Always publish, persisting to Mongo when available, otherwise fallback to qdb.
     try {
-      // First attempt: try to acquire a claim only when there's no published panel yet
-      if (mongoEnabled && mongoDb && mongoDb.guilds) {
-        try {
-          const instanceId = process.env.INSTANCE_ID || `pid-${process.pid}`;
-          claimId = `${interaction.user?.id || 'unknown'}:${Date.now()}:${instanceId}`;
-          const expires = Date.now() + 8000; // claim valid for 8s
-          const doc = await tryAcquireClaim(guildId, interaction.user?.id || null, { id: claimId, expires });
-          if (doc && doc.ticketsPostClaim && doc.ticketsPostClaim.id === claimId) {
-            claimAcquired = true;
-          }
-          else {
-            // failed to acquire claim
-          }
-        }
-        catch (e) { /* mongo claim error */ }
-      }
-
-      // If we didn't get a claim, poll briefly (checking Mongo first) to see if another process published
-      if (!claimAcquired) {
-        // failed to acquire mongo claim — polling for existing panel (short wait)
-        const key = `tickets_panel_${guildId}`;
-        const maxAttempts = 8;
-        const delay = 250;
-        let found = null;
-        for (let i = 0; i < maxAttempts; i++) {
-          try {
-            let ex = null;
-            try {
-              if (mongoEnabled && mongoDb && mongoDb.guilds) {
-                const g = await mongoDb.guilds.findOne({ id: guildId }).catch(() => null);
-                if (g && g.ticketsPanel) ex = g.ticketsPanel;
-              }
-            } catch (e) { }
-            if (ex && ex.messageId) { found = ex; break; }
-          }
-          catch (e) { }
-          await new Promise(res => setTimeout(res, delay));
-        }
-            if (found) {
-          try {
-            const ch = interaction.guild?.channels.cache.get(found.channelId) || interaction.channel;
-            if (ch && ch.isTextBased && ch.isTextBased()) {
-              const m = await ch.messages.fetch(found.messageId).catch(() => null);
-              if (m) {
-                // other process published panel message — editing instead of sending
-                // keep published panel public: only include the user select row
-                await m.edit({ embeds: [embed], components: [rowUser] }).catch(() => null);
-                try { await interaction.followUp({ ephemeral: true, content: 'Painel atualizado (publicado por outro processo).'}); } catch (_) { }
-                return;
-              }
-              else {
-                // referenced message missing — clear orphaned reference so claim can proceed
-                try {
-                  if (mongoEnabled && mongoDb && mongoDb.guilds) {
-                    await mongoDb.guilds.updateOne({ id: guildId, 'ticketsPanel.messageId': found.messageId }, { $unset: { 'ticketsPanel.messageId': '', 'ticketsPanel.channelId': '' } }).catch(() => null);
-                  }
-                }
-                catch (e) { }
-              }
-            }
-          }
-          catch (e) { }
-        }
-
-        // Second attempt: try to acquire claim one more time before giving up
-        if (mongoEnabled && mongoDb && mongoDb.guilds) {
-          try {
-            const instanceId2 = process.env.INSTANCE_ID || `pid-${process.pid}`;
-            const claimId2 = `${interaction.user?.id || 'unknown'}:${Date.now()}:${instanceId2}`;
-            const expires2 = Date.now() + 8000;
-            const doc2 = await tryAcquireClaim(guildId, interaction.user?.id || null, { id: claimId2, expires: expires2 });
-            if (doc2 && doc2.ticketsPostClaim && doc2.ticketsPostClaim.id === claimId2) {
-              claimAcquired = true;
-              claimId = claimId2;
-            }
-            else {
-              // second attempt failed
-            }
-          }
-          catch (e) { /* mongo claim 2nd attempt error */ }
-        }
-
-        // If still no claim, abort to avoid duplicates
-        if (!claimAcquired) {
-          try { await interaction.followUp?.({ ephemeral: true, content: 'Não foi possível publicar o painel agora (concorrência). Tente novamente em alguns segundos.' }); } catch (_) { }
-          return;
-        }
-      }
-
-      // We have the claim — proceed to send the message
       const ch = interaction.channel;
       if (!ch) throw new Error('Canal não encontrado');
-      // publish only the user select row to the public channel
       const msg = await ch.send({ embeds: [embed], components: [rowUser] });
-      // Persist message id + channel in the same key the events code expects
-      const key = `tickets_panel_${guildId}`;
       const panelObj = (panel && typeof panel === 'object') ? { ...panel } : {};
       panelObj.messageId = msg.id;
       panelObj.channelId = msg.channelId || msg.channel?.id || ch.id;
       try {
-          if (mongoEnabled && mongoDb && mongoDb.guilds) {
-          await mongoDb.guilds.updateOne({ id: guildId, 'ticketsPostClaim.id': claimId }, { $set: { ticketsPanel: panelObj }, $unset: { ticketsPostClaim: "" } }, { upsert: true }).catch(() => null);
+        if (mongoEnabled && mongoDb && mongoDb.guilds) {
+          await mongoDb.guilds.updateOne({ id: guildId }, { $set: { ticketsPanel: panelObj } }, { upsert: true }).catch(() => null);
+        }
+        else {
+          await qdb.set(`tickets_panel_${guildId}`, panelObj).catch(() => null);
         }
       }
-      catch (e) { /* mongo write failed */ }
-      
-
-      // Try to inform the admin who clicked the button
+      catch (e) { }
       try {
         await interaction.followUp({ ephemeral: true, content: 'Painel postado.' });
       }
@@ -314,15 +191,6 @@ createResponder({
         await interaction.followUp({ ephemeral: true, content: 'Erro ao postar painel.' });
       }
       catch (_) { }
-    }
-    finally {
-      // release mongo claim if we acquired it
-      try {
-        if (claimAcquired && mongoEnabled && mongoDb && mongoDb.guilds) {
-          await mongoDb.guilds.updateOne({ id: guildId, 'ticketsPostClaim.id': claimId }, { $unset: { ticketsPostClaim: "" } }).catch(() => null);
-        }
-      }
-      catch (e) { }
     }
   }
 });

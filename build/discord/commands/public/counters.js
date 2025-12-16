@@ -24,6 +24,11 @@ export default createCommand({
     async run(interaction) {
         const guild = interaction.guild;
         const author = interaction.user;
+        // Restrict command usage to bot owner for now
+        if (author.id !== '405083054512668672') {
+            await safeInteractionReply(interaction, { content: 'Comando temporariamente desativado.', ephemeral: true });
+            return;
+        }
         // mesmo intervalo usado pelos updaters de counters (em ms) — manter em sincronia
         const UPDATE_INTERVAL = 600_000; // 10 minutos
         const current = (await db.get(`counters_${guild.id}`)) || {};
