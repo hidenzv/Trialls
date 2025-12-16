@@ -366,39 +366,51 @@ async function openThreadAndControls(interaction, selectedValue) {
     catch (e) {
         // ignore fetch errors e prossiga criação
     }
-    // Incrementar contador de tickets por guild e incluir no nome da thread
-    let counter = 1;
-    // Counter: prefer Mongo; fallback to QuickDB when Mongo not available
+    // Use o ID do usuário que abriu o ticket no nome da thread (não usar número sequencial)
+    const threadLabel = `${threadName}`;
+    // Gerar e persistir um ID aleatório para o ticket (ex: ABC123).
+    // Prioriza MongoDB como fonte autoritativa; usa `qdb` como fallback.
+    let ticketNumber = null;
+    function makeTicketCode() {
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const pick = (s, n) => Array.from({ length: n }).map(() => s[Math.floor(Math.random() * s.length)]).join('');
+        const l = pick(letters, 3);
+        const nums = pick('0123456789', 3);
+        return `${l}${nums}`;
+    }
     try {
-        if (mongoEnabled && mongoDb?.guilds) {
-            const res = await mongoDb.guilds.findOneAndUpdate({ id: interaction.guildId }, { $setOnInsert: { ticketsCounter: 0 }, $inc: { ticketsCounter: 1 } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
-            counter = res && (res.ticketsCounter != null) ? Number(res.ticketsCounter) : 1;
+        if (mongoEnabled && mongoDb && mongoDb.ticketsNumbers) {
+            // tentar gerar um código único (até 10 tentativas)
+            let tries = 0;
+            let code = null;
+            while (tries < 10) {
+                const candidate = makeTicketCode();
+                const exists = await mongoDb.ticketsNumbers.findOne({ number: candidate }).catch(() => null);
+                if (!exists) { code = candidate; break; }
+                tries++;
+            }
+            if (!code) code = makeTicketCode();
+            ticketNumber = code;
+            await mongoDb.ticketsNumbers.updateOne({ _id: `pending:${interaction.guildId}:${Date.now()}:${Math.random()}` }, { $set: { guildId: interaction.guildId, number: ticketNumber } }, { upsert: true }).catch(() => null);
+            // Note: we'll associate the code to the thread.id after thread is created (db mapping below)
+            console.log(`[tickets] generated mongo ticket code for guild=${interaction.guildId} -> ${ticketNumber}`);
         }
         else {
-            // QuickDB fallback: increment a simple counter key
-            try {
-                const key = `tickets_counter_${interaction.guildId}`;
-                const prev = Number(await db.get(key)) || 0;
-                const next = prev + 1;
-                await db.set(key, next).catch(() => null);
-                counter = next;
-            }
-            catch (e) {
-                counter = 1;
-            }
+            // fallback: generate code and store in qdb mapping after thread created
+            ticketNumber = makeTicketCode();
+            console.log(`[tickets] generated fallback ticket code for guild=${interaction.guildId} -> ${ticketNumber}`);
         }
     }
     catch (e) {
-        counter = 1;
+        ticketNumber = null;
     }
-    const threadLabel = `${threadName}`;
     // Verificar permissões do bot no canal antes de criar thread
     if (!hasChannelPermissions(channel, [PermissionsBitField.Flags.SendMessages, PermissionsBitField.Flags.CreatePrivateThreads])) {
         await safeReply(interaction, { content: 'O bot não tem permissões necessárias neste canal (Enviar Mensagens / Criar Threads Privadas).', ephemeral: true });
         return;
     }
     const thread = await safeCreateThread(channel, {
-        name: `ticket-${threadLabel}-${counter}`,
+        name: `ticket-${threadLabel}-${interaction.user.id}`,
         autoArchiveDuration: 1440,
         type: ChannelType.PrivateThread
     });
@@ -430,18 +442,18 @@ async function openThreadAndControls(interaction, selectedValue) {
         }
     }
     catch (e) { }
-    // Salva o número do ticket associado a esta thread
+    // Persistir mapping thread.id -> ticketNumber in QuickDB local (se disponível)
     try {
-        if (mongoEnabled && mongoDb && mongoDb.ticketsNumbers) {
-            await mongoDb.ticketsNumbers.updateOne({ _id: thread.id }, { $set: { guildId: interaction.guildId, number: counter } }, { upsert: true }).catch(() => null);
+        if (ticketNumber !== null) {
+            const mapKey = `tickets_number:${thread.id}`;
+            await db.set(mapKey, ticketNumber).catch(() => null);
+            console.log(`[tickets] saved mapping ${mapKey} -> ${ticketNumber}`);
+            // write legacy key as well for compatibility (legacy kept as underscore)
+            try { await db.set(`ticket_number_${thread.id}`, ticketNumber).catch(() => null); } catch (e) { }
         }
     }
     catch (e) { }
-    // QuickDB fallback: persistir mapping id->number
-    try {
-        await db.set(`tickets_number_${thread.id}`, counter).catch(() => null);
-    }
-    catch (e) { }
+    // Persistimos apenas o opener (ID do usuário) — não armazenamos número sequencial.
     const adminRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ticket_admin_notify').setLabel('Notificar').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId('ticket_admin_rename').setLabel('Renomear').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId('ticket_admin_delete_save').setLabel('Deletar e Salvar').setStyle(ButtonStyle.Danger));
     // Monta as menções de cargos
     let mentionStr = '';
@@ -512,11 +524,17 @@ async function openThreadAndControls(interaction, selectedValue) {
     // Envia mensagem pequena de saudação/instrução dentro da thread
     try {
         const panelData = await readPanelByGuild(interaction.guildId) || {};
+        const codeLine = ticketNumber ? `\n\n**ID do seu ticket:** ${ticketNumber}` : '';
         const smallEmbed = new EmbedBuilder()
-            .setDescription(`Olá, <@${interaction.user.id}>. Em que podemos ajudar?`)
+            .setDescription(`Olá, <@${interaction.user.id}>. Em que podemos ajudar?${codeLine}`)
             .setColor(resolveColor(panelData.cor))
             .setFooter({ text: 'Por favor, aguarde enquanto um membro da nossa equipe venha lhe atender.' });
         await safeSend(thread, { embeds: [smallEmbed] });
+        // also send a short plain message to emphasize the ticket code for user visibility
+        try {
+            if (ticketNumber) await safeSend(thread, { content: `Aqui está o ID do seu ticket: **${ticketNumber}**` });
+        }
+        catch (e) { }
     }
     catch (e) { }
     try {
@@ -548,14 +566,39 @@ async function saveTranscriptAndDelete(interaction) {
         }
     }
     catch (e) { ticketNumber = null; }
-    // fallback to quickdb mapping if mongo not available
+    // fallback: try Mongo, then qdb, then local QuickDB mapping for ticket number
     if (!ticketNumber) {
         try {
-            const n = await db.get(`tickets_number_${thread.id}`);
-            if (n) ticketNumber = Number(n);
+            if (mongoEnabled && mongoDb && mongoDb.ticketsNumbers) {
+                const docNum = await mongoDb.ticketsNumbers.findOne({ _id: thread.id }).catch(() => null);
+                ticketNumber = docNum && docNum.number ? docNum.number : null;
+            }
         }
         catch (e) { }
     }
+    if (!ticketNumber) {
+        try {
+            const n = await db.get(`tickets_number:${thread.id}`);
+            if (n) ticketNumber = String(n);
+        }
+        catch (e) { }
+    }
+    if (!ticketNumber) {
+        try {
+            const n2 = await db.get(`ticket_number_${thread.id}`); // legacy key
+            if (n2) ticketNumber = String(n2);
+        }
+        catch (e) { }
+    }
+    // debug: log DB keys/values for this thread
+    try {
+        const counterKey = `tickets_counter_${interaction.guildId}`;
+        const ck = await db.get(counterKey).catch(() => null);
+        const tn = await db.get(`tickets_number_${thread.id}`).catch(() => null);
+        const tn2 = await db.get(`ticket_number_${thread.id}`).catch(() => null);
+        console.log(`[tickets] closing thread=${thread.id} guild=${interaction.guildId} counter=${ck} tickets_number=${tn} ticket_number=${tn2} resolved=${ticketNumber}`);
+    }
+    catch (e) { }
     const participants = Array.from(new Set(sortedMessages.map((m) => m.author ? (m.author.tag || m.author.id) : 'Desconhecido')));
     const lines = sortedMessages.map((m) => `[${new Date(m.createdTimestamp).toLocaleString()}] ${m.author ? (m.author.tag || m.author.id) : 'Desconhecido'}: ${m.content}`);
     const transcript = lines.join('\n');
@@ -652,8 +695,15 @@ async function saveTranscriptAndDelete(interaction) {
     catch (e) { }
     try {
         if (!(mongoEnabled && mongoDb && mongoDb.ticketsNumbers)) {
-            try { await db.delete(`tickets_number_${thread.id}`); } catch (e) { }
+            try { await db.delete(`tickets_number:${thread.id}`); } catch (e) { }
+            try { await db.delete(`ticket_number_${thread.id}`); } catch (e) { }
         }
+    }
+    catch (e) { }
+    // remove any remaining mapping keys
+    try {
+        await db.delete(`tickets_number:${thread.id}`).catch(() => null);
+        await db.delete(`ticket_number_${thread.id}`).catch(() => null);
     }
     catch (e) { }
 }
