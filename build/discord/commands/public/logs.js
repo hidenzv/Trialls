@@ -4,6 +4,29 @@ import { qdb } from '#database';
 import { cachedGet, setAndCache, invalidate } from '../../../database/guildCache.js';
 const db = qdb;
 import { safeInteractionReply } from '../../utils/discordSafe.js';
+// Safe message edit helper: tries to edit message directly, fallback to fetching then editing.
+async function safeMessageEdit(message, payload) {
+    try {
+        if (!message || !message.id)
+            return null;
+        try {
+            return await message.edit(payload);
+        }
+        catch (e) {
+            try {
+                const ch = message.channel || (message.guild ? message.guild.channels.cache.get(message.channelId) : null);
+                if (ch && ch.messages && ch.messages.fetch) {
+                    const fetched = await ch.messages.fetch(message.id).catch(() => null);
+                    if (fetched)
+                        return await fetched.edit(payload);
+                }
+            }
+            catch (e2) { }
+        }
+    }
+    catch (e) { }
+    return null;
+}
 const logConfigs = [
     { key: 'mensagens', label: 'Membros (Editadas, apagadas, entrada e saída)', description: 'Canal para registrar mensagens editadas/apagadas e entrada/saída', compositeKeys: ['editado', 'apagado', 'entrada', 'saida', 'entrada_saida'] },
     { key: 'comandos', label: 'Logs de punições (Kick, Ban, Mute e etc...)', description: 'Canal único para registrar ações de comandos (ban, unban, kick, mute, unmute, addcargo, removercargo, lock, clear)' },
@@ -83,7 +106,7 @@ export default createCommand({
                     .first(25)
                     .map(ch => new StringSelectMenuOptionBuilder().setLabel(ch.name.slice(0, 100)).setValue(ch.id));
                 if (!channels.length) {
-                    await message.edit({ content: 'Nenhum canal de texto encontrado para selecionar.', embeds: [], components: [] });
+                    await safeMessageEdit(message, { content: 'Nenhum canal de texto encontrado para selecionar.', embeds: [], components: [] });
                     collector.stop();
                     return;
                 }
@@ -94,7 +117,7 @@ export default createCommand({
                     .setMinValues(1)
                     .setMaxValues(1);
                 const row = new ActionRowBuilder().addComponents(selectChannel);
-                await message.edit({
+                await safeMessageEdit(message, {
                     content: `Selecione o canal para **${cfg.label}**`,
                     embeds: [],
                     components: [row]
@@ -120,7 +143,7 @@ export default createCommand({
                 const success = new EmbedBuilder()
                     .setColor('Green')
                     .setDescription(`✅ Log **${logType}** configurado para <#${ch.id}>`);
-                await message.edit({
+                await safeMessageEdit(message, {
                     embeds: [success],
                     components: []
                 });
@@ -163,7 +186,7 @@ export default createCommand({
                 }
                 catch (e) {
                     // Modal expirou ou coletor terminou
-                    await message.edit({ content: 'Tempo esgotado para enviar o modal.', components: [] }).catch(() => null);
+                    await safeMessageEdit(message, { content: 'Tempo esgotado para enviar o modal.', components: [] }).catch(() => null);
                     collector.stop();
                     return;
                 }
@@ -236,7 +259,7 @@ export default createCommand({
             }
         });
         collector.on('end', () => {
-            message.edit({ components: [] }).catch(() => null);
+            safeMessageEdit(message, { components: [] }).catch(() => null);
         });
     }
 });

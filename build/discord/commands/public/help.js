@@ -38,7 +38,8 @@ const categories = [
             { name: 'serverinfo', description: 'Exibe informações do servidor' },
             { name: 'avatar', description: 'Mostra o avatar de um usuário' },
             { name: 'banner', description: 'Mostra o banner de um usuário' },
-            { name: 'mensagens', description: 'Mostra a contagem de mensagens de um usuário' }
+            { name: 'mensagens', description: 'Mostra a contagem de mensagens de um usuário' },
+            { name: 'invites', description: 'Mostra a contagem de convites de um usuário' }
         ]
     },
     {
