@@ -39,7 +39,8 @@ const categories = [
             { name: 'avatar', description: 'Mostra o avatar de um usuário' },
             { name: 'banner', description: 'Mostra o banner de um usuário' },
             { name: 'mensagens', description: 'Mostra a contagem de mensagens de um usuário' },
-            { name: 'invites', description: 'Mostra a contagem de convites de um usuário' }
+            { name: 'invites', description: 'Mostra a contagem de convites de um usuário' },
+            { name: 'serverstats', description: 'Mostra estatísticas rápidas do servidor (membros/voz/presenças)' }
         ]
     },
     {
@@ -50,7 +51,6 @@ const categories = [
             { name: 'defesa', description: 'Define sistema automático de defesa' },
             { name: 'autorole', description: 'Define sistema automático de cargo' },
             { name: 'tickets', description: 'Define sistema automático de tickets' },
-            { name: 'counters', description: 'Define sistema automático de contadores' },
             { name: 'embed', description: 'Define embeds personalizadas' },
         ]
     }

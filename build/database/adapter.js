@@ -343,17 +343,21 @@ const adapter = {
         try {
             if (hasMongo()) {
                 const parsed = parseGuildKey(key);
+                logger.debug('[adapter] set called', { key, parsed: !!parsed });
                 if (parsed) {
                     // prefer writing into guild document for known prefixes
                     const Model = mongoose.models.guild;
                     const doc = await Model.findOne({ id: parsed.guildId }).exec();
                     try {
+                        logger.debug('[adapter] parsed set', { prefix: parsed.prefix, guildId: parsed.guildId, path: parsed.path, value });
                         if (parsed.prefix === 'logs') {
                             if (parsed.path) {
                                 await Model.updateOne({ id: parsed.guildId }, { $set: { [`channels.${parsed.path}`]: value } }, { upsert: true }).exec();
+                                logger.debug('[adapter] updated guilds.channels via updateOne', { guildId: parsed.guildId, path: parsed.path, value });
                                 return value;
                             }
                             await Model.findOneAndUpdate({ id: parsed.guildId }, { $set: { id: parsed.guildId, channels: value } }, { upsert: true }).exec();
+                            logger.debug('[adapter] findOneAndUpdate channels', { guildId: parsed.guildId });
                             return value;
                         }
                         if (parsed.prefix === 'defense') {
@@ -375,9 +379,11 @@ const adapter = {
                         if (parsed.prefix === 'counters') {
                             if (parsed.path) {
                                 await Model.updateOne({ id: parsed.guildId }, { $set: { [`counters.${parsed.path}`]: value } }, { upsert: true }).exec();
+                                logger.debug('[adapter] updated guilds.counters via updateOne', { guildId: parsed.guildId, path: parsed.path, value });
                                 return value;
                             }
                             await Model.findOneAndUpdate({ id: parsed.guildId }, { $set: { id: parsed.guildId, counters: value } }, { upsert: true }).exec();
+                            logger.debug('[adapter] findOneAndUpdate counters', { guildId: parsed.guildId });
                             return value;
                         }
                         if (parsed.prefix === 'logs_modal') {
@@ -400,15 +406,20 @@ const adapter = {
                             return value;
                         }
                         // generic: try to set path or prefix
+                        logger.debug('[adapter] generic setOnGuildDoc', { guildId: parsed.guildId, key: parsed.path ?? parsed.prefix, value });
                         await setOnGuildDoc(parsed.guildId, parsed.path ?? parsed.prefix, value);
+                        logger.debug('[adapter] setOnGuildDoc completed', { guildId: parsed.guildId });
                         return value;
                     }
                     catch (e) {
                         // continue to kv fallback
+                        logger.warn('[adapter] parsed branch failed, falling back to kv', { key, err: e && e.message ? e.message : String(e) });
                     }
                 }
                 const Model = mongoose.models.kv;
+                logger.debug('[adapter] writing to kv model', { key });
                 const doc = await Model.findOneAndUpdate({ key }, { value }, { upsert: true, new: true });
+                logger.debug('[adapter] kv write result', { key, value: doc ? doc.value : null });
                 return doc.value;
             }
             // no mongo available, warn and fallback to in-memory store
